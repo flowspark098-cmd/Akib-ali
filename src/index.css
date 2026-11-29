@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Hind Siliguri', 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .font-display {
+    font-family: 'Poppins', 'Hind Siliguri', sans-serif;
+  }
+
+  .font-bn-display {
+    font-family: 'Hind Siliguri', sans-serif;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+/* Custom geometric wireframe polygon background pattern */
+.bg-geometric-grid {
+  background-image: 
+    radial-gradient(circle at 50% 50%, rgba(200, 210, 225, 0.22) 1px, transparent 1px),
+    linear-gradient(to right, rgba(226, 232, 240, 0.3) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 232, 240, 0.3) 1px, transparent 1px);
+  background-size: 32px 32px, 64px 64px, 64px 64px;
+}
+
+/* Triangular / Polygonal Wireframe Facet overlay */
+.poly-wireframe-bg {
+  background-image: radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.05) 0px, transparent 50%),
+                    radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.04) 0px, transparent 50%),
+                    radial-gradient(at 50% 50%, rgba(241, 245, 249, 0.8) 0px, transparent 100%);
+}
+
+/* Unique angled chamfered card shape seen in the key benefit cards */
+.benefit-card-shape {
+  clip-path: polygon(
+    0% 0%,
+    100% 0%,
+    100% 78%,
+    75% 100%,
+    0% 100%
+  );
+}
+
+@media (min-width: 640px) {
+  .benefit-card-shape {
+    clip-path: polygon(
+      0% 0%,
+      100% 0%,
+      100% 82%,
+      78% 100%,
+      0% 100%
+    );
+  }
+}
+
+/* Hexagonal Avatar Clip Path */
+.hexagon-avatar {
+  clip-path: polygon(
+    50% 0%,
+    93% 25%,
+    93% 75%,
+    50% 100%,
+    7% 75%,
+    7% 25%
+  );
+}
+
+/* Soft Octagon / Rounded Polygon Badge for Team */
+.polygon-badge {
+  clip-path: polygon(
+    30% 0%,
+    70% 0%,
+    100% 30%,
+    100% 70%,
+    70% 100%,
+    30% 100%,
+    0% 70%,
+    0% 30%
+  );
+}
