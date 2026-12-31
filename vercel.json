@@ -4,6 +4,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/:slug([a-zA-Z0-9_-]+)", "destination": "/api/index?__siteSlug=:slug" },
+    { "source": "/:slug([a-zA-Z0-9_-]+)/", "destination": "/api/index?__siteSlug=:slug" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

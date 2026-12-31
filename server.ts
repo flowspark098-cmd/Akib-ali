@@ -792,15 +792,145 @@ export function createApiApp() {
       }
     }
 
+    const envVercelUrl = cleanEnvVal(
+      process.env.VERCEL_LIVE_BASE_URL || process.env.PUBLIC_VERCEL_BASE_URL
+    );
+    const autoVercelUrl = cleanEnvVal(process.env.VERCEL_PROJECT_PRODUCTION_URL)
+      ? `https://${cleanEnvVal(process.env.VERCEL_PROJECT_PRODUCTION_URL).replace(/^https?:\/+/i, '')}`
+      : '';
     const rawVercelUrl =
-      cleanEnvVal(process.env.VERCEL_LIVE_BASE_URL || process.env.PUBLIC_VERCEL_BASE_URL) ||
-      'https://landing-page-by-client-xz2y.vercel.app';
+      envVercelUrl || autoVercelUrl || 'https://landing-page-by-client-xz2y.vercel.app';
     const vercelBaseUrl = rawVercelUrl.replace(/\/+$/, '');
 
     const configured = Boolean(token && owner && repo);
     const rawRepoHadPrefix = rawRepo !== repo;
     return { token, owner, repo, branch, vercelBaseUrl, configured, rawRepoHadPrefix };
   };
+
+  const sanitizeLiveSiteSlug = (rawSlug: string): string => {
+    const clean = String(rawSlug || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 100);
+    if (!clean || ['api', 'assets', 'src', 'public', 'node_modules', 'favicon', 'index'].includes(clean)) {
+      return '';
+    }
+    return clean;
+  };
+
+  const fetchPublishedSiteHtml = async (rawSlug: string): Promise<string | null> => {
+    const safeSlug = sanitizeLiveSiteSlug(rawSlug);
+    if (!safeSlug) return null;
+
+    const localCandidates = [
+      path.resolve(process.cwd(), 'sites', safeSlug, 'index.html'),
+      path.resolve(__dirname, 'sites', safeSlug, 'index.html'),
+    ];
+    for (const candidate of localCandidates) {
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return fs.readFileSync(candidate, 'utf8');
+        }
+      } catch {
+        // Ignore filesystem read issues and fall back to GitHub
+      }
+    }
+
+    const { token, owner, repo, branch } = resolveGitHubConfig();
+    const ghOwner = owner || cleanEnvVal(process.env.VERCEL_GIT_REPO_OWNER);
+    const ghRepo = repo || cleanEnvVal(process.env.VERCEL_GIT_REPO_SLUG);
+    const ghBranch = branch || cleanEnvVal(process.env.VERCEL_GIT_COMMIT_REF) || 'main';
+    if (!ghOwner || !ghRepo) return null;
+
+    if (token) {
+      try {
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/contents/sites/${encodeURIComponent(safeSlug)}/index.html?ref=${encodeURIComponent(ghBranch)}`;
+        const resp = await fetch(apiUrl, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github.raw+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'User-Agent': 'CodeKarigor-Publish-Bot',
+          },
+        });
+        if (resp.ok) {
+          return await resp.text();
+        }
+      } catch {
+        // Fall through to raw URL attempt
+      }
+    }
+
+    try {
+      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/${encodeURIComponent(ghBranch)}/sites/${encodeURIComponent(safeSlug)}/index.html`;
+      const resp = await fetch(rawUrl, {
+        headers: { 'User-Agent': 'CodeKarigor-Publish-Bot' },
+      });
+      if (resp.ok) {
+        return await resp.text();
+      }
+    } catch {
+      // Ignore network errors
+    }
+
+    return null;
+  };
+
+  const escapeHtmlAttr = (text: string): string =>
+    text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const renderSiteNotFoundHtml = (slug: string): string => `<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>পেজটি পাওয়া যায়নি</title>
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F3F4F6;font-family:system-ui,-apple-system,sans-serif;color:#0F172A;padding:16px}
+    .box{max-width:420px;width:100%;background:#fff;border:1px solid #0F172A;padding:24px;text-align:center}
+    h1{margin:0 0 8px;font-size:18px;font-weight:800}
+    p{margin:0 0 18px;font-size:13px;line-height:1.6;color:#475569}
+    a{display:inline-block;padding:10px 18px;background:#1D56DB;color:#fff;text-decoration:none;font-size:13px;font-weight:700;border:1px solid #0F172A}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>ল্যান্ডিং পেজটি পাওয়া যায়নি</h1>
+    <p><strong>/${escapeHtmlAttr(slug)}/</strong> লিংকটি এখনো পাবলিশ করা হয়নি অথবা মুছে ফেলা হয়েছে।</p>
+    <a href="/">হোম পেজে যান</a>
+  </div>
+</body>
+</html>`;
+
+  app.locals.fetchPublishedSiteHtml = fetchPublishedSiteHtml;
+
+  app.use(async (req, res, next) => {
+    const rawSiteSlug = typeof req.query.__siteSlug === 'string' ? req.query.__siteSlug.trim() : '';
+    if (!rawSiteSlug) return next();
+    const html = await fetchPublishedSiteHtml(rawSiteSlug);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    if (html) {
+      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+      return res.status(200).send(html);
+    }
+    return res.status(404).send(renderSiteNotFoundHtml(rawSiteSlug));
+  });
+
+  app.get('/api/live-site/:slug', async (req, res) => {
+    const html = await fetchPublishedSiteHtml(req.params.slug);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    if (html) {
+      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+      return res.status(200).send(html);
+    }
+    return res.status(404).send(renderSiteNotFoundHtml(req.params.slug));
+  });
 
   app.get('/api/github/status', (_req, res) => {
     const { owner, repo, branch, vercelBaseUrl, configured, rawRepoHadPrefix } = resolveGitHubConfig();
@@ -1589,6 +1719,22 @@ export function createApiApp() {
 
 export async function startServer() {
   const app = createApiApp();
+  const fetchPublishedSiteHtml = app.locals.fetchPublishedSiteHtml as
+    | ((slug: string) => Promise<string | null>)
+    | undefined;
+
+  if (fetchPublishedSiteHtml) {
+    app.get(/^\/([a-zA-Z0-9_-]+)\/?$/, async (req, res, next) => {
+      const slug = req.params[0] || '';
+      const html = await fetchPublishedSiteHtml(slug);
+      if (html) {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+        return res.status(200).send(html);
+      }
+      return next();
+    });
+  }
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
