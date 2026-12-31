@@ -30,7 +30,7 @@ function getSharedAiClient(apiKey: string): GoogleGenAI {
   return sharedAiClient;
 }
 
-async function startServer() {
+export function createApiApp() {
   const app = express();
   app.use(express.json({ limit: '15mb' }));
   app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -980,7 +980,9 @@ async function startServer() {
     messages: ServerChatMessage[];
   }
 
-  const chatDataDir = path.resolve(__dirname, 'data');
+  const chatDataDir = process.env.VERCEL
+    ? path.join('/tmp', 'code-karigor-data')
+    : path.resolve(__dirname, 'data');
   const chatDataFile = path.join(chatDataDir, 'live-chats.json');
 
   const readChatThreads = (): ServerChatThread[] => {
@@ -1582,6 +1584,12 @@ async function startServer() {
     return res.json(payload);
   });
 
+  return app;
+}
+
+export async function startServer() {
+  const app = createApiApp();
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -1602,4 +1610,6 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
