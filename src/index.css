@@ -1,84 +1,88 @@
 @import "tailwindcss";
 
-@layer base {
-  body {
-    font-family: 'Hind Siliguri', 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  }
+:root {
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --paper: #ffffff;
+  --paper-2: #f8fafc;
+  --sunken: #f1f5f9;
+  --panel: #ffffff;
+  --panel-2: #f8fafc;
+  --panel-line: #e2e8f0;
+  --accent: #2563eb;
+  --accent-deep: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --background: #ffffff;
+  --foreground: #0f172a;
 
-  .font-display {
-    font-family: 'Poppins', 'Hind Siliguri', sans-serif;
-  }
-
-  .font-bn-display {
-    font-family: 'Hind Siliguri', sans-serif;
-  }
-
-  .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
+  /* Unified High-Contrast Form System Tokens */
+  --form-surface: #ffffff;
+  --form-bg: #f8fafc;
+  --form-ink: #0f172a;
+  --form-muted: #475569;
+  --form-placeholder: #94a3b8;
+  --form-border: #0f172a;
+  --form-border-soft: #cbd5e1;
+  --form-focus: #1d56db;
+  --form-danger: #dc2626;
+  --form-radius: 2px;
+  --form-input-height: 46px;
 }
 
-/* Custom geometric wireframe polygon background pattern */
-.bg-geometric-grid {
-  background-image: 
-    radial-gradient(circle at 50% 50%, rgba(200, 210, 225, 0.22) 1px, transparent 1px),
-    linear-gradient(to right, rgba(226, 232, 240, 0.3) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(226, 232, 240, 0.3) 1px, transparent 1px);
-  background-size: 32px 32px, 64px 64px, 64px 64px;
+.surface-dark {
+  --ink: #f8fafc;
+  --ink-muted: #94a3b8;
+  --sunken: #0b1324;
+  --panel: #0f172a;
+  --panel-2: #1e293b;
+  --panel-line: #334155;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a8a;
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  background-color: #0f172a;
+  color: #f8fafc;
 }
 
-/* Triangular / Polygonal Wireframe Facet overlay */
-.poly-wireframe-bg {
-  background-image: radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.05) 0px, transparent 50%),
-                    radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.04) 0px, transparent 50%),
-                    radial-gradient(at 50% 50%, rgba(241, 245, 249, 0.8) 0px, transparent 100%);
+@theme {
+  --font-sans: "Golos Text", "Hind Siliguri", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo", "Golos Text", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-heavy: "Archivo", "Golos Text", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-bn-display: "Hind Siliguri", "Archivo", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
+  --font-condensed: "Archivo", "Hind Siliguri", ui-sans-serif, sans-serif;
+  --font-mono: "Azeret Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Unique angled chamfered card shape seen in the key benefit cards */
-.benefit-card-shape {
-  clip-path: polygon(
-    0% 0%,
-    100% 0%,
-    100% 78%,
-    75% 100%,
-    0% 100%
-  );
+.font-heavy {
+  font-family: var(--font-heavy);
 }
 
-@media (min-width: 640px) {
-  .benefit-card-shape {
-    clip-path: polygon(
-      0% 0%,
-      100% 0%,
-      100% 82%,
-      78% 100%,
-      0% 100%
-    );
-  }
+.font-condensed {
+  font-family: var(--font-condensed);
 }
 
-/* Hexagonal Avatar Clip Path */
-.hexagon-avatar {
-  clip-path: polygon(
-    50% 0%,
-    93% 25%,
-    93% 75%,
-    50% 100%,
-    7% 75%,
-    7% 25%
-  );
+.font-poster {
+  font-family: "Oswald", "Archivo", "Hind Siliguri", ui-sans-serif, sans-serif;
 }
 
-/* Soft Octagon / Rounded Polygon Badge for Team */
-.polygon-badge {
-  clip-path: polygon(
-    30% 0%,
-    70% 0%,
-    100% 30%,
-    100% 70%,
-    70% 100%,
-    30% 100%,
-    0% 70%,
-    0% 30%
-  );
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }

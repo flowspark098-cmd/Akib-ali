@@ -1,87 +1,270 @@
+export type TemplateCategory = 'classic';
+
+export type FramexLayoutEngine = 'classic';
+
+export type PresetNicheKey =
+  | 'honey'
+  | 'dates'
+  | 'mango'
+  | 'ghee'
+  | 'moringa'
+  | 'nuts'
+  | 'saree'
+  | 'kurti'
+  | 'three-piece'
+  | 'borkha'
+  | 'fashion'
+  | 'sneakers'
+  | 'leather'
+  | 'watch'
+  | 'gadget'
+  | 'electronics'
+  | 'skincare'
+  | 'beauty'
+  | 'attar'
+  | 'jewellery'
+  | 'kitchen'
+  | 'craft'
+  | 'bedsheet'
+  | 'home'
+  | 'toy'
+  | 'grocery'
+  | 'pets'
+  | 'gift';
+
 export type LandingTemplateId =
-  | 'spotlight-dark'
-  | 'emerald-split'
-  | 'leaf-curved'
-  | 'emerald-pro'
-  | 'classic-green'
-  | 'royal-maroon';
+  | 'template-1'
+  | 'template-2'
+  | 'template-3'
+  | 'template-4'
+  | 'template-5'
+  | 'template-6'
+  | 'template-7'
+  | 'template-8';
 
 export interface LandingTemplateMeta {
   id: LandingTemplateId;
   name: string;
   englishName: string;
+  category: TemplateCategory;
+  engine: FramexLayoutEngine;
+  groupName: string;
+  nicheKey: PresetNicheKey;
   description: string;
   previewImage: string;
   primaryColor: string;
   accentColor: string;
   ctaColor: string;
+  pageBg?: string;
+  topBarBg?: string;
+  serifHeading?: boolean;
+  darkMode?: boolean;
+  defaultSample?: {
+    brandName: string;
+    productTitle: string;
+    category: string;
+    unitLabel: string;
+    regularPrice: number;
+    offerPrice: number;
+    badge: string;
+  };
 }
 
 export const LANDING_TEMPLATES: LandingTemplateMeta[] = [
   {
-    id: 'spotlight-dark',
-    name: 'স্পটলাইট ডার্ক রিভিউ',
+    id: 'template-1',
+    name: 'টেমপ্লেট ১ • চারকোল ও হানি ইয়েলো',
+    englishName: 'Charcoal & Honey Yellow',
+    category: 'classic',
+    engine: 'classic',
+    groupName: 'All Landing Pages',
+    nicheKey: 'honey',
+    description: 'হলুদ CTA বাটন, বড় ফ্রেমড ছবি, চারকোল বর্ডার বার ও নীল চেকলিস্ট বক্স',
+    previewImage: '/assets/templates8/previews/IMG_48ce266f-b70f-4c9a-ab3d-d2613c1b3e7e_e4023765.jpg',
+    primaryColor: '#374144',
+    accentColor: '#ffc400',
+    ctaColor: '#ffc400',
+    defaultSample: {
+      brandName: 'খাঁটি বাংলা শপ',
+      productTitle: 'কালোজিরা ফুলের মধু',
+      category: 'অর্গানিক ফুড',
+      unitLabel: 'কেজি',
+      regularPrice: 1200,
+      offerPrice: 960,
+      badge: '১০০% খাঁটি প্রাকৃতিক মধু',
+    },
+  },
+  {
+    id: 'template-2',
+    name: 'টেমপ্লেট ২ • লাল চাল গ্রিন ও রেড ভিডিও',
+    englishName: 'Classic Green & Red Video',
+    category: 'classic',
+    engine: 'classic',
+    groupName: 'All Landing Pages',
+    nicheKey: 'grocery',
+    description: 'ভিডিও প্রুফ হিরো, গাঢ় সবুজ হেডার ব্যানার, ২-কলাম সুবিধা ও লাল CTA বাটন',
+    previewImage: '/assets/templates8/previews/IMG_308049a6-2e02-4227-96aa-c30862d2c152_720cd619.jpg',
+    primaryColor: '#007a00',
+    accentColor: '#007a00',
+    ctaColor: '#e50914',
+    defaultSample: {
+      brandName: 'গ্রামীণ কৃষি',
+      productTitle: 'আমন ধানের লাল চাল',
+      category: 'অর্গানিক ফুড',
+      unitLabel: 'কেজি',
+      regularPrice: 200,
+      offerPrice: 150,
+      badge: 'সম্পূর্ণ কেমিক্যালমুক্ত',
+    },
+  },
+  {
+    id: 'template-3',
+    name: 'টেমপ্লেট ৩ • খিমার ফ্যাশন কোরাল ও পিচ',
+    englishName: 'Coral Fashion Showcase',
+    category: 'classic',
+    engine: 'classic',
+    groupName: 'All Landing Pages',
+    nicheKey: 'borkha',
+    description: 'পিচ ব্যাকগ্রাউন্ড, ৫-ছবি গ্যালারি গ্রিড, কমলা ফিচার ব্যান্ড ও হোয়াটসঅ্যাপ CTA',
+    previewImage: '/assets/templates8/previews/IMG_d231f345-f262-4b14-b475-63c757a1d684_2f52a620.jpg',
+    primaryColor: '#f97316',
+    accentColor: '#fff1eb',
+    ctaColor: '#f95b0d',
+    defaultSample: {
+      brandName: 'হিজাব হাউস',
+      productTitle: 'ফ্লোরাল নামাজের খিমার',
+      category: 'ফ্যাশন ও পোশাক',
+      unitLabel: 'পিস',
+      regularPrice: 1350,
+      offerPrice: 1090,
+      badge: 'ভাইরাল প্রিমিয়াম ডিজাইন',
+    },
+  },
+  {
+    id: 'template-4',
+    name: 'টেমপ্লেট ৪ • সজনে পাতা ফরেস্ট গ্রিন',
+    englishName: 'Forest Green Superfood',
+    category: 'classic',
+    engine: 'classic',
+    groupName: 'All Landing Pages',
+    nicheKey: 'moringa',
+    description: 'সবুজ হিরো ব্যাকড্রপ, স্প্লিট উপকারিতা কার্ড, ৬-বক্স ট্রাস্ট গ্রিড ও নীল চেকআউট',
+    previewImage: '/assets/templates8/previews/IMG_ad1e79d5-8dfa-4631-a519-a6239a6e0724_d9f382e3.jpg',
+    primaryColor: '#136b2c',
+    accentColor: '#136b2c',
+    ctaColor: '#1d4ed8',
+    defaultSample: {
+      brandName: 'ন্যাচারাল কেয়ার',
+      productTitle: 'সজনে পাতার গুড়া (মরিঙ্গা)',
+      category: 'হেলথ ও ওয়েলনেস',
+      unitLabel: 'জার',
+      regularPrice: 750,
+      offerPrice: 550,
+      badge: 'প্রাকৃতিক সুপারফুড',
+    },
+  },
+  {
+    id: 'template-5',
+    name: 'টেমপ্লেট ৫ • স্পটলাইট ডার্ক রিভিউ',
     englishName: 'Spotlight Dark Review',
-    description: 'ডার্ক ফটো-ব্যাকড্রপ হিরো, হলুদ অ্যালার্ট বার, রিভিউ প্রুফ কার্ড ও ব্ল্যাক অফার ব্যানার',
-    previewImage: '/assets/aistudio/IMG_4edf6f15-11c0-47aa-941d-8d5bb9d8b48c_a127797a.jpg',
-    primaryColor: '#18181B',
-    accentColor: '#16304B',
-    ctaColor: '#EE4D2D',
+    category: 'classic',
+    engine: 'classic',
+    groupName: 'All Landing Pages',
+    nicheKey: 'watch',
+    description: 'ডার্ক ফটো হিরো, হলুদ অ্যালার্ট বার, রিভিউ কার্ড গ্রিড ও ব্ল্যাক অফার ব্যানার',
+    previewImage: '/assets/templates8/previews/media_1795956084815_d9c4f614_a127797a.jpg',
+    primaryColor: '#18181b',
+    accentColor: '#16304b',
+    ctaColor: '#f15a4a',
+    darkMode: true,
+    defaultSample: {
+      brandName: 'অফিসিয়াল শপ',
+      productTitle: 'প্রিমিয়াম কেয়ার স্প্রে',
+      category: 'হেলথ ও কেয়ার',
+      unitLabel: 'পিস',
+      regularPrice: 1450,
+      offerPrice: 980,
+      badge: '১০০% অরিজিনাল পণ্য',
+    },
   },
   {
-    id: 'emerald-split',
-    name: 'এমারেল্ড গ্রিন স্প্লিট',
-    englishName: 'Emerald Green Split',
-    description: 'টপ কাউন্টডাউন বার, গাঢ় সবুজ হিরো কার্ড, রাউন্ডেড বেনিফিট বক্স ও রিভিউ গ্রিড',
-    previewImage: '/assets/aistudio/IMG_8a570c74-be83-4e86-bdb4-9d3360cb865d_7d81b192.jpg',
-    primaryColor: '#008E48',
-    accentColor: '#047857',
-    ctaColor: '#008E48',
+    id: 'template-6',
+    name: 'টেমপ্লেট ৬ • পাটালি গুড় লিফ গ্রিন কার্ভড',
+    englishName: 'Leaf Green Curved Funnel',
+    category: 'classic',
+    engine: 'classic',
+    groupName: 'All Landing Pages',
+    nicheKey: 'ghee',
+    description: 'কার্ভড সবুজ হিরো, বড় ফ্রেমড ছবি, ফুল-উইথ সবুজ চেকলিস্ট ও কমলা অর্ডার বাটন',
+    previewImage: '/assets/templates8/previews/media_4a55df720bdfb467cc1ebdc10e48e0f4_4a55df72.jpg',
+    primaryColor: '#4b9b16',
+    accentColor: '#4b9b16',
+    ctaColor: '#f95b0d',
+    defaultSample: {
+      brandName: 'যশোরের খাঁটি গুড়',
+      productTitle: 'খেজুরের পাটালি গুড়',
+      category: 'অর্গানিক ফুড',
+      unitLabel: 'কেজি',
+      regularPrice: 900,
+      offerPrice: 700,
+      badge: '১০০% ভেজালমুক্ত খেজুর গুড়',
+    },
   },
   {
-    id: 'leaf-curved',
-    name: 'লিফ গ্রিন কার্ভড ফানেল',
-    englishName: 'Leaf Green & Orange',
-    description: 'সবুজ কার্ভড টপ হিরো, অরেঞ্জ বাটন, সেন্টার ফ্রেমড ছবি ও ফুল-উইথ সবুজ চেকলিস্ট',
-    previewImage: '/assets/aistudio/IMG_b11efce4-90cd-412d-adcd-ba7e4de32256_4a55df72.jpg',
-    primaryColor: '#4B9B16',
-    accentColor: '#4B9B16',
-    ctaColor: '#F95B0D',
-  },
-  {
-    id: 'emerald-pro',
-    name: 'এমারেল্ড ভয়েস-প্রুফ',
-    englishName: 'Emerald Pro Showcase',
-    description: 'সবুজ স্প্লিট প্রোডাক্ট কার্ড, লাল টপ অফার বার ও ৬-বক্স কাস্টমার রিভিউ সেকশন',
-    previewImage: '/assets/aistudio/IMG_3d7e31d5-6f59-4abc-844c-90cd5e19fda4_7d81b192.jpg',
-    primaryColor: '#008E48',
-    accentColor: '#065F46',
-    ctaColor: '#DC2626',
-  },
-  {
-    id: 'classic-green',
-    name: 'ক্লাসিক গ্রিন কাউন্টডাউন',
-    englishName: 'Classic Green Countdown',
-    description: 'ফ্রেমড হিরো ছবি, ৪-বক্স কাউন্টডাউন, স্ট্রাইকথ্রু দাম ও ফুল-উইথ গ্রিন ব্যানার',
-    previewImage: '/assets/aistudio/IMG_7641c1e2-a6db-41d9-81c7-fda972aae36e_fc1c1fde.jpg',
-    primaryColor: '#00A651',
-    accentColor: '#00A651',
-    ctaColor: '#E50914',
-  },
-  {
-    id: 'royal-maroon',
-    name: 'রয়্যাল মেরুন কম্পারিজন',
+    id: 'template-7',
+    name: 'টেমপ্লেট ৭ • বিটরুট রয়্যাল মেরুন কম্পারিজন',
     englishName: 'Royal Maroon Comparison',
-    description: 'টপ নেভিগেশন, গাঢ় মেরুন হিরো, আমরা VS অন্যরা তুলনা কার্ড ও ক্রিম চেকআউট',
-    previewImage: '/assets/aistudio/IMG_31afbb57-0476-4f6b-b2ae-36f0e7f059c6_7c237378.png',
-    primaryColor: '#5B1126',
-    accentColor: '#5B1126',
-    ctaColor: '#E11D48',
+    category: 'classic',
+    engine: 'classic',
+    groupName: 'All Landing Pages',
+    nicheKey: 'skincare',
+    description: 'গাঢ় মেরুন ও গোল্ড হিরো, আমরা VS অন্যরা তুলনা কার্ড ও কল-টু-অর্ডার ব্যানার',
+    previewImage: '/assets/templates8/previews/media_1795956090611_4fb1e891_12885b79.png',
+    primaryColor: '#5b1126',
+    accentColor: '#facc15',
+    ctaColor: '#e11d48',
+    defaultSample: {
+      brandName: 'CDB FOOD',
+      productTitle: 'বিটরুট পাউডার',
+      category: 'অর্গানিক ফুড',
+      unitLabel: 'জার',
+      regularPrice: 750,
+      offerPrice: 500,
+      badge: 'প্রাকৃতিক ও কেমিক্যালমুক্ত',
+    },
+  },
+  {
+    id: 'template-8',
+    name: 'টেমপ্লেট ৮ • নো-গ্যাস এমারেল্ড কাউন্টডাউন',
+    englishName: 'Emerald Countdown & Reviews',
+    category: 'classic',
+    engine: 'classic',
+    groupName: 'All Landing Pages',
+    nicheKey: 'dates',
+    description: 'লাল টপ অফার বার, কাউন্টডাউন টাইমার, সবুজ স্প্লিট কার্ড ও ৬-বক্স ভিডিও রিভিউ',
+    previewImage: '/assets/templates8/previews/media_1795956083995_9c3fb1fb_7d81b192.jpg',
+    primaryColor: '#008e48',
+    accentColor: '#047857',
+    ctaColor: '#dc2626',
+    defaultSample: {
+      brandName: 'জাকির অর্গানিক',
+      productTitle: 'নো-গ্যাস পাউডার',
+      category: 'হেলথ ও ওয়েলনেস',
+      unitLabel: 'জার',
+      regularPrice: 950,
+      offerPrice: 690,
+      badge: 'ভেষজ উপাদানে তৈরি',
+    },
   },
 ];
 
+export function normalizeTemplateId(templateId?: string): LandingTemplateId {
+  if (!templateId) return 'template-1';
+  const exists = LANDING_TEMPLATES.some((t) => t.id === templateId);
+  return exists ? (templateId as LandingTemplateId) : 'template-1';
+}
+
 export function getTemplateMeta(templateId?: string): LandingTemplateMeta {
-  return (
-    LANDING_TEMPLATES.find((t) => t.id === templateId) || LANDING_TEMPLATES[0]
-  );
+  const normalized = normalizeTemplateId(templateId);
+  return LANDING_TEMPLATES.find((t) => t.id === normalized) || LANDING_TEMPLATES[0];
 }

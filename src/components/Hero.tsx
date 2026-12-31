@@ -1,231 +1,140 @@
 import React, { useState } from 'react';
-import { ArrowDown, ArrowRight, Play, Sparkles } from 'lucide-react';
-import { LANDING_TEMPLATES, LandingTemplateId } from '../data/landingTemplates';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { LandingPageData } from './GeneratedEcommerceLandingPage';
+import { LANDING_TEMPLATES, LandingTemplateId } from '../data/landingTemplates';
+import heroStudioImg from '../assets/images/hero_studio_showcase_1798525112566.jpg';
 
 interface HeroProps {
   onOpenConsultation: () => void;
   onQuickStartBuilder?: (prefill: Partial<LandingPageData>) => void;
+  onSelectTemplate?: (templateId: LandingTemplateId) => void;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onOpenConsultation, onQuickStartBuilder }) => {
-  const [productTitle, setProductTitle] = useState('');
-  const [offerPrice, setOfferPrice] = useState('');
-  const [templateId, setTemplateId] = useState<LandingTemplateId>('emerald-split');
-  const [acceptMobilePay, setAcceptMobilePay] = useState<'cod' | 'all'>('all');
+export const Hero: React.FC<HeroProps> = ({
+  onOpenConsultation,
+  onSelectTemplate,
+}) => {
+  const featured = LANDING_TEMPLATES.slice(0, 4);
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const activeTemplate = featured[selectedIdx];
 
   const scrollToTemplates = () => {
     const el = document.getElementById('templates');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleQuickStartSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!productTitle.trim()) return;
-    const parsedOffer = parseInt(offerPrice, 10) || 950;
-    const prefill: Partial<LandingPageData> = {
-      templateId,
-      productTitle: productTitle.trim(),
-      offerPrice: parsedOffer,
-      regularPrice: Math.round(parsedOffer * 1.25),
-      applyOffer: true,
-      paymentMethods:
-        acceptMobilePay === 'all'
-          ? { cod: true, bkash: true, nagad: true }
-          : { cod: true, bkash: false, nagad: false },
-    };
-
-    if (onQuickStartBuilder) {
-      onQuickStartBuilder(prefill);
-    } else {
-      onOpenConsultation();
-    }
-  };
-
   return (
-    <section
-      id="top"
-      className="relative bg-[#003366] text-white pt-10 pb-24 sm:pt-14 sm:pb-28 lg:pt-16 lg:pb-32 overflow-hidden"
-    >
-      {/* Subtle Gradient Overlay matching landingpagebd.com */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-15"
-        style={{ backgroundImage: 'linear-gradient(93deg, #FFB53F 0%, #2957F2 100%)' }}
-        aria-hidden="true"
-      />
+    <section id="top" className="bg-white pt-10 pb-14 sm:pt-14 sm:pb-20">
+      <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Editorial Statement */}
+          <div className="lg:col-span-5 space-y-6">
+            <p className="text-[13px] font-semibold tracking-[0.01em] text-[#2563EB]">
+              Code Karigor · Landing Page Studio
+            </p>
 
-      <div className="relative z-10 max-w-[1140px] mx-auto px-4 sm:px-6">
-        {/* Centered Headline & Subheadline */}
-        <div className="text-center space-y-4 max-w-5xl mx-auto">
-          <h1
-            className="font-bn-display font-semibold text-white leading-[1.16] tracking-tight"
-            style={{ fontSize: 'clamp(1.95rem, 4.4vw, 3.85rem)', textWrap: 'balance' }}
-          >
-            মাত্র ১০ সেকেন্ডে আপনার পণ্যের High Converting Landing Page তৈরি করুন!
-          </h1>
-
-          <p className="text-[#ECECEC] text-sm sm:text-lg lg:text-[19px] leading-relaxed max-w-4xl mx-auto font-normal">
-            কোনো কোডিং বা ডিজাইনার ছাড়াই শুধু পণ্যের নাম, দাম ও তথ্য দিয়েই নিজে বানিয়ে নিন প্রফেশনাল ই-কমার্স
-            ল্যান্ডিং পেজ। সাথে পাচ্ছেন AI কপি রাইটার, অটো প্রোডাক্ট ফটো, COD অর্ডার ফর্ম ও ১-ক্লিকে HTML
-            ডাউনলোড সুবিধা।
-          </p>
-        </div>
-
-        {/* 2-Column Split: 60% Showcase & Dual CTA / 40% Instant Quick-Start Generator Card */}
-        <div className="mt-10 sm:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-7 items-center">
-          {/* Left Column (60%): Showcase Frame + Heading + Joined Dual CTA */}
-          <div className="lg:col-span-7 flex flex-col items-center text-center space-y-5">
-            <div
-              onClick={onOpenConsultation}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') onOpenConsultation();
-              }}
-              className="group relative w-full aspect-video rounded-[5px] overflow-hidden border border-white/20 bg-[#002244] shadow-2xl cursor-pointer"
+            <h1
+              className="font-heavy text-[clamp(2.25rem,3.9vw,3.35rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-[#0F172A]"
+              style={{ textWrap: 'balance' }}
             >
-              <img
-                src="/src/assets/images/agency_studio_hero_1795943470937.jpg"
-                alt="Code Karigor Instant Landing Page Builder Preview"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#001F3F]/80 via-[#001F3F]/25 to-transparent flex flex-col items-center justify-center p-4">
-                <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#FD7F30] group-hover:bg-[#FFB53F] text-white group-hover:text-black flex items-center justify-center shadow-xl transition-colors">
-                  <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-current ml-0.5" />
-                </span>
-                <span className="mt-3 text-sm sm:text-base font-semibold text-white bg-[#003366]/90 px-4 py-1.5 rounded-[5px] border border-white/20">
-                  লাইভ ল্যান্ডিং পেজ বিল্ডার চালু করুন
-                </span>
-              </div>
-            </div>
+              Product pages built to turn clicks into orders.
+            </h1>
 
-            <h2 className="font-bn-display text-xl sm:text-[28px] font-semibold text-white leading-snug pt-1">
-              কোনো অপেক্ষা ছাড়াই এখনই নিজের পেজ তৈরি করুন
-            </h2>
+            <p className="text-[15.5px] leading-[1.65] text-[#475569] max-w-[44ch]">
+              Pick a ready template, edit directly like WordPress or fill a quick form, and take bKash, Nagad &amp; COD orders—কোনো কোডিং ছাড়াই।
+            </p>
 
-            {/* Joined Dual Split CTA matching landingpagebd.com */}
-            <div className="inline-flex flex-col sm:flex-row w-full sm:w-auto rounded-[5px] overflow-hidden shadow-lg">
+            <div className="flex flex-wrap items-center gap-5 pt-1">
               <button
                 type="button"
                 onClick={onOpenConsultation}
-                className="px-6 py-3 bg-[#FD7F30] hover:bg-[#FFB53F] text-white hover:text-black font-medium text-base sm:text-[17px] transition-colors inline-flex items-center justify-center gap-2.5 border-b sm:border-b-0 sm:border-r border-[#E8E8E8] cursor-pointer whitespace-nowrap"
+                className="h-12 px-7 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[15px] font-semibold inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span>এখনই পেজ তৈরি করুন</span>
+                <span>ফ্রি পেজ বানান</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
 
               <button
                 type="button"
                 onClick={scrollToTemplates}
-                className="px-6 py-3 bg-white hover:bg-[#FFF7F2] text-black hover:text-[#FD7F30] font-medium text-base sm:text-[17px] transition-colors inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap"
+                className="text-[14.5px] font-semibold text-[#0F172A] hover:text-[#2563EB] border-b border-[#CBD5E1] hover:border-[#2563EB] pb-0.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>রেডিমেড ডিজাইন দেখুন</span>
-                <ArrowDown className="w-4 h-4 shrink-0" />
+                View 8 templates
               </button>
+            </div>
+
+            <div className="pt-5 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#64748B]">
+              <span>8 Ready Designs</span>
+              <span aria-hidden="true">·</span>
+              <span>Visual &amp; Form Mode</span>
+              <span aria-hidden="true">·</span>
+              <span>HTML Export</span>
             </div>
           </div>
 
-          {/* Right Column (40%): White Instant Quick-Start Builder Card */}
-          <div className="lg:col-span-5">
-            <div className="bg-white rounded-[5px] p-6 sm:p-7 shadow-2xl text-left">
-              <h2 className="font-bn-display text-lg sm:text-[21px] font-bold text-[#003366] uppercase text-center leading-snug mb-5">
-                পণ্যের তথ্য দিন — ১০ সেকেন্ডে পেজ বানান!
-              </h2>
+          {/* Right Photographic Stage with Clean Floating Template Preview */}
+          <div className="lg:col-span-7 relative">
+            <div className="relative rounded-2xl overflow-hidden bg-[#0F172A] aspect-[16/10]">
+              <img
+                src={heroStudioImg}
+                alt="E-commerce studio desk with laptop and product packaging"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover block"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/65 via-[#0F172A]/10 to-transparent"
+              />
 
-              <form onSubmit={handleQuickStartSubmit} className="space-y-4">
-                <div>
-                  <input
-                    type="text"
-                    required
-                    value={productTitle}
-                    onChange={(e) => setProductTitle(e.target.value)}
-                    placeholder="আপনার পণ্যের নাম লিখুন *"
-                    aria-label="আপনার পণ্যের নাম"
-                    className="w-full h-[43px] px-3.5 rounded-[5px] border border-[#003366] text-[15px] text-black placeholder:text-[#718096] focus:outline-none focus:ring-2 focus:ring-[#FD7F30]/40"
+              {/* Single Crisp Live Template Preview Card */}
+              <button
+                type="button"
+                onClick={() =>
+                  onSelectTemplate ? onSelectTemplate(activeTemplate.id) : onOpenConsultation()
+                }
+                className="group absolute bottom-4 left-4 right-4 sm:right-auto sm:w-[290px] bg-white rounded-xl overflow-hidden text-left shadow-[0_18px_40px_rgba(15,23,42,0.34)] transition-transform duration-200 hover:-translate-y-0.5 cursor-pointer"
+              >
+                <div className="aspect-[16/9] w-full overflow-hidden bg-[#F1F5F9]">
+                  <img
+                    src={activeTemplate.previewImage}
+                    alt={activeTemplate.englishName}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-top block group-hover:scale-[1.03] transition-transform duration-300"
                   />
                 </div>
-
-                <div>
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    value={offerPrice}
-                    onChange={(e) => setOfferPrice(e.target.value)}
-                    placeholder="পণ্যের অফার মূল্য (টাকায়) *"
-                    aria-label="পণ্যের অফার মূল্য"
-                    className="w-full h-[43px] px-3.5 rounded-[5px] border border-[#003366] text-[15px] text-black placeholder:text-[#718096] focus:outline-none focus:ring-2 focus:ring-[#FD7F30]/40"
-                  />
-                </div>
-
-                <div>
-                  <select
-                    value={templateId}
-                    onChange={(e) => setTemplateId(e.target.value as LandingTemplateId)}
-                    aria-label="ডিজাইন টেমপ্লেট বাছাই করুন"
-                    className="w-full h-[43px] px-3 rounded-[5px] border border-[#003366] text-[15px] text-black bg-white focus:outline-none focus:ring-2 focus:ring-[#FD7F30]/40"
-                  >
-                    {LANDING_TEMPLATES.map((tpl) => (
-                      <option key={tpl.id} value={tpl.id}>
-                        {tpl.name} ({tpl.englishName})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-2 pt-0.5">
-                  <p className="text-[15px] font-medium text-black">
-                    অর্ডার ফর্মে কোন পেমেন্ট অপশন থাকবে?
-                  </p>
-                  <div className="flex flex-wrap items-center gap-5 text-[14px] text-black">
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="heroPayMode"
-                        checked={acceptMobilePay === 'all'}
-                        onChange={() => setAcceptMobilePay('all')}
-                        className="w-4 h-4 accent-[#003366] cursor-pointer"
-                      />
-                      <span>COD + bKash &amp; Nagad</span>
-                    </label>
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="heroPayMode"
-                        checked={acceptMobilePay === 'cod'}
-                        onChange={() => setAcceptMobilePay('cod')}
-                        className="w-4 h-4 accent-[#003366] cursor-pointer"
-                      />
-                      <span>শুধু ক্যাশ অন ডেলিভারি</span>
-                    </label>
+                <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-[#64748B]">
+                      Live preview · Template {selectedIdx + 1}
+                    </span>
+                    <span className="block text-[13px] font-bold text-[#0F172A] truncate">
+                      {activeTemplate.englishName}
+                    </span>
                   </div>
+                  <ArrowUpRight className="w-4 h-4 text-[#2563EB] shrink-0" />
                 </div>
+              </button>
+            </div>
 
+            {/* Quiet Underline Template Switcher */}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3.5 text-[12.5px]">
+              {featured.map((tpl, idx) => (
                 <button
-                  type="submit"
-                  className="w-full h-[44px] bg-[#003366] hover:bg-[#002244] text-white font-semibold text-base rounded-[5px] transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => setSelectedIdx(idx)}
+                  className={`pb-1 border-b transition-colors cursor-pointer whitespace-nowrap ${
+                    selectedIdx === idx
+                      ? 'border-[#2563EB] text-[#0F172A] font-semibold'
+                      : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                  }`}
                 >
-                  <span>পেজ তৈরি শুরু করুন</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
+                  0{idx + 1}. {tpl.englishName.split(' ')[0]}
                 </button>
-              </form>
+              ))}
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Bottom Negative Triangle Shape Divider matching landingpagebd.com */}
-      <div className="absolute bottom-0 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none">
-        <svg
-          className="relative block w-full h-[54px] sm:h-[86px]"
-          viewBox="0 0 1000 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d="M500,97L0,0v100h1000V0L500,97z" fill="#FFFFFF" />
-        </svg>
       </div>
     </section>
   );

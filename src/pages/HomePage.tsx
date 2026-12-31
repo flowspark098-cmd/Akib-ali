@@ -1,248 +1,374 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Download, Edit, Eye, Trash2, Image as ImageIcon, Monitor, Smartphone } from 'lucide-react';
 import {
-  ArrowDownCircle,
-  ArrowRight,
-  ArrowUpRight,
-  Zap,
-  Sparkles,
-  Image as ImageIcon,
-  LayoutTemplate,
-  CreditCard,
-  ClipboardList,
-  SlidersHorizontal,
-  Download,
-  Smartphone,
-  ChevronDown,
-  ChevronUp,
-  HelpCircle,
-  Edit,
-  Eye,
-  Trash2,
-} from 'lucide-react';
-import { Hero } from '../components/Hero';
-import { LandingPageData, SavedLandingPageRecord } from '../components/GeneratedEcommerceLandingPage';
+  LandingPageData,
+  SavedLandingPageRecord,
+} from '../components/GeneratedEcommerceLandingPage';
 import { ServiceItem, PortfolioItem } from '../data/agencyData';
-import { LANDING_TEMPLATES, LandingTemplateId, getTemplateMeta } from '../data/landingTemplates';
+import { LandingTemplateId, getTemplateMeta } from '../data/landingTemplates';
 import { downloadSingleHtmlFile } from '../utils/exportLandingPageHtml';
+import { ClientPlanState } from '../utils/subscriptionState';
 
 interface HomePageProps {
   onOpenConsultation: () => void;
+  onOpenVisualEditor?: () => void;
   onQuickStartBuilder?: (prefill: Partial<LandingPageData>) => void;
   onSelectTemplate?: (templateId: LandingTemplateId) => void;
   onNavigateToPortfolio: () => void;
   onOpenServiceDetails?: (serviceId: string) => void;
   onSelectService: (service: ServiceItem) => void;
   onSelectProject: (project: PortfolioItem) => void;
-  onLaunchWithTemplate?: (template: Partial<LandingPageData>, openMode?: 'generator' | 'live') => void;
+  onLaunchWithTemplate?: (
+    template: Partial<LandingPageData>,
+    openMode?: 'generator' | 'live'
+  ) => void;
   onOpenAdminPanel?: () => void;
   savedPages?: SavedLandingPageRecord[];
+  isOwner?: boolean;
   onOpenSavedPage?: (record: SavedLandingPageRecord, mode: 'live' | 'edit') => void;
   onDeleteSavedPage?: (id: string) => void;
+  clientPlan?: ClientPlanState;
+  onStartFreeTrial?: () => void;
+  onSelectPaidPlan?: (plan: 'monthly' | 'permanent') => void;
 }
 
-const BENEFIT_ITEMS = [
-  {
-    title: '১০ সেকেন্ডে তাৎক্ষণিক পেজ তৈরি',
-    desc: 'কোনো ডেভেলপারের জন্য অপেক্ষা নয়—পণ্যের তথ্য দেওয়ার সাথে সাথেই লাইভ পেজ রেডি!',
-    Icon: Zap,
-  },
-  {
-    title: 'AI কপি রাইটার (৬০+ শব্দ)',
-    desc: 'শুধু পণ্যের নাম বললেই AI আপনার পণ্যের জন্য আকর্ষণীয় ও সেল-ফোকাসড বাংলা কপি লিখে দেবে।',
-    Icon: Sparkles,
-  },
-  {
-    title: 'অটোমেটিক প্রোডাক্ট ফটো ফিচার',
-    desc: 'নিজের ছবি আপলোড করুন অথবা এক ক্লিকেই পণ্যের হাই-কোয়ালিটি ছবি খুঁজে নিন।',
-    Icon: ImageIcon,
-  },
-  {
-    title: '৬টি প্রুভেন বাংলাদেশী টেমপ্লেট',
-    desc: 'রয়্যাল মেরুন, এমারেল্ড গ্রিন, স্পটলাইট ডার্কসহ হাই-কনভার্টিং রেডিমেড ডিজাইন।',
-    Icon: LayoutTemplate,
-  },
-  {
-    title: 'bKash, Nagad ও COD অর্ডার ফর্ম',
-    desc: 'ভিজিটর যেন ১ ক্লিকেই নাম, ফোন ও ঠিকানা দিয়ে অর্ডার করতে পারে তার সহজ ফর্ম।',
-    Icon: CreditCard,
-  },
-  {
-    title: 'বিল্ট-ইন অর্ডার ও কুরিয়ার প্যানেল',
-    desc: 'পেজ থেকে আসা সব অর্ডার Admin Panel-এ দেখুন এবং সহজে ম্যানেজ করুন।',
-    Icon: ClipboardList,
-  },
-  {
-    title: 'ক্লায়েন্ট-কন্ট্রোলড অপশনাল সেকশন',
-    desc: 'কাস্টমার রিভিউ, প্যাকেজ বা অর্ডার ফর্ম—আপনি চাইলে ১ ক্লিকেই অন বা অফ রাখতে পারবেন।',
-    Icon: SlidersHorizontal,
-  },
-  {
-    title: '১-ক্লিকে সম্পূর্ণ HTML এক্সপোর্ট',
-    desc: 'তৈরি করা ল্যান্ডিং পেজের সম্পূর্ণ HTML কোড ডাউনলোড করে যেকোনো হোস্টিংয়ে ব্যবহার করুন।',
-    Icon: Download,
-  },
-  {
-    title: '১০০% মোবাইল ও স্পিড অপ্টিমাইজড',
-    desc: 'মোবাইল, ট্যাবলেট ও ডেস্কটপে দ্রুত লোড হয় এবং Facebook অ্যাডের জন্য পারফেক্ট।',
-    Icon: Smartphone,
-  },
-];
-
-const FAQ_ITEMS = [
-  {
-    q: 'Code Karigor দিয়ে কীভাবে মাত্র ১০ সেকেন্ডে ল্যান্ডিং পেজ বানানো যায়?',
-    a: 'পছন্দের ডিজাইন সিলেক্ট করে পণ্যের নাম, দাম ও ছবি দিলেই আমাদের স্মার্ট স্টুডিও বিল্ডার সাথে সাথে সম্পূর্ণ ল্যান্ডিং পেজ ও অর্ডার ফর্ম তৈরি করে দেয়।',
-  },
-  {
-    q: 'ল্যান্ডিং পেজ বানাতে কি কোনো কোডিং বা ডিজাইন জানতে হবে?',
-    a: 'একেবারেই না! আপনি কোনো কোডিং জ্ঞান ছাড়াই সাধারণ ফর্ম পূরণ করে বা AI Copywriter ব্যবহার করে প্রফেশনাল ল্যান্ডিং পেজ তৈরি করতে পারবেন।',
-  },
-  {
-    q: 'AI কি পণ্যের বিবরণ ও ছবি নিজেই তৈরি করে দিতে পারে?',
-    a: 'হ্যাঁ! শুধু পণ্যের নাম বা ছোট একটি ধারণা দিলে আমাদের AI ৬০+ শব্দের পূর্ণাঙ্গ বাংলা সেলস কপি লিখে দেবে এবং এক ক্লিকেই পণ্যের হাই-কোয়ালিটি ছবি এনে দেবে।',
-  },
-  {
-    q: 'পেজ তৈরি করার পর কি আমি HTML কোড ডাউনলোড করতে পারবো?',
-    a: 'হ্যাঁ! আপনার ল্যান্ডিং পেজ তৈরি হয়ে গেলে ১ ক্লিকেই সম্পূর্ণ রেডি-টু-হোস্ট HTML ফাইল ডাউনলোড করতে পারবেন।',
-  },
-  {
-    q: 'অর্ডার ফর্ম থেকে আসা অর্ডারগুলো কোথায় জমা হবে?',
-    a: 'আপনার ল্যান্ডিং পেজ থেকে কাস্টমার অর্ডার করলে তা সরাসরি বিল্ট-ইন Admin Panel-এ জমা হবে, যেখান থেকে আপনি অর্ডার কনফার্ম ও ট্র্যাক করতে পারবেন।',
-  },
-  {
-    q: 'রিভিউ, প্যাকেজ বা অর্ডার ফর্ম কি নিজের ইচ্ছেমতো অন/অফ করা যাবে?',
-    a: 'অবশ্যই! বিল্ডারের ৪ নম্বর ধাপে আপনি চাইলে "কাস্টমার রিভিউ", "প্যাকেজ সিলেক্টর" এবং "অর্ডার ফর্ম" যেকোনোটি অন বা অফ রাখতে পারবেন।',
-  },
-  {
-    q: 'মোবাইলের জন্য কি আলাদা করে ডিজাইন করতে হবে?',
-    a: 'না, আমাদের প্রতিটি টেমপ্লেটই মোবাইল-ফার্স্ট রেস্পন্সিভ। স্টুডিও প্রিভিউতেই আপনি মোবাইল ও ডেস্কটপ ভিউ দেখে নিতে পারবেন।',
-  },
+const DEMO_ORDERS = [
+  { id: '#2241', customer: 'Tahsin', amount: '৳৩,৮০০', method: 'bKash' },
+  { id: '#2140', customer: 'Farhana', amount: '৳১,৬০০', method: 'COD' },
+  { id: '#2478', customer: 'Ariful', amount: '৳৭৫০', method: 'bKash' },
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({
   onOpenConsultation,
-  onQuickStartBuilder,
+  onOpenVisualEditor,
   onSelectTemplate,
+  onOpenAdminPanel,
   savedPages = [],
+  isOwner = false,
   onOpenSavedPage,
   onDeleteSavedPage,
 }) => {
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
-  const [quickTitle, setQuickTitle] = useState('');
-  const [quickPrice, setQuickPrice] = useState('');
-  const [quickCategory, setQuickCategory] = useState('');
-  const [quickPayments, setQuickPayments] = useState<'all' | 'cod'>('all');
+  const [lang, setLang] = useState<'BN' | 'EN'>('BN');
+  const [activeField, setActiveField] = useState<string>('01. Product Name');
 
-  const handleBottomQuickLaunch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quickTitle.trim()) return;
-    const parsedOffer = parseInt(quickPrice, 10) || 950;
-    const prefill: Partial<LandingPageData> = {
-      templateId: 'emerald-split',
-      productTitle: quickTitle.trim(),
-      offerPrice: parsedOffer,
-      regularPrice: Math.round(parsedOffer * 1.25),
-      productCategory: quickCategory.trim() || 'অনলাইন স্টোর',
-      applyOffer: true,
-      paymentMethods:
-        quickPayments === 'all'
-          ? { cod: true, bkash: true, nagad: true }
-          : { cod: true, bkash: false, nagad: false },
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<'BN' | 'EN'>).detail;
+      if (detail === 'BN' || detail === 'EN') setLang(detail);
     };
+    window.addEventListener('ck-lang-change', handler);
+    return () => window.removeEventListener('ck-lang-change', handler);
+  }, []);
 
-    if (onQuickStartBuilder) {
-      onQuickStartBuilder(prefill);
-    } else {
-      onOpenConsultation();
+  const organicTpl = getTemplateMeta('template-7');
+  const gadgetTpl = getTemplateMeta('template-5');
+  const fashionTpl = getTemplateMeta('template-3');
+  const miniPrevs = [
+    getTemplateMeta('template-2'),
+    getTemplateMeta('template-6'),
+    getTemplateMeta('template-8'),
+  ];
+
+  const openEditor = (tplId?: LandingTemplateId) => {
+    if (tplId && onSelectTemplate) {
+      onSelectTemplate(tplId);
+      return;
     }
-  };
-
-  const scrollToPricing = () => {
-    const el = document.getElementById('pricing');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const scrollToTemplates = () => {
-    const el = document.getElementById('templates');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    onOpenConsultation();
   };
 
   return (
-    <div className="bg-white text-black">
-      {/* 1. DEEP NAVY HERO SECTION */}
-      <Hero
-        onOpenConsultation={onOpenConsultation}
-        onQuickStartBuilder={onQuickStartBuilder}
-      />
-
-      {/* SAVED PAGES BAR (When user has created pages locally) */}
-      {savedPages.length > 0 && (
-        <section className="bg-[#F7FAFC] py-10 border-b border-[#E2E8F0]">
-          <div className="max-w-[1140px] mx-auto px-4 sm:px-6 space-y-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-bn-display text-xl sm:text-2xl font-bold text-[#003366]">
-                আপনার সেভ করা পেজসমূহ ({savedPages.length})
-              </h2>
-              <span className="text-xs text-[#4A5568]">
-                Saved locally · রিফ্রেশেও মুছবে না
+    <div className="w-full overflow-x-hidden bg-white text-[#0F172A]">
+      {/* HERO — Full Poster Left Column + Compact Right Wireframe-to-iPhone Rail */}
+      <section id="top" className="bg-white border-b border-[#0F172A]">
+        <div className="mx-auto w-full max-w-[1280px] grid grid-cols-1 md:grid-cols-[1fr_250px] lg:grid-cols-[1fr_285px]">
+          {/* Left Column: Full-Scale BUILD. / DESIGN. / EMPOWER. with exact per-word drafting guides */}
+          <div className="px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20 min-w-0 flex flex-col justify-center">
+            <h1 className="font-poster uppercase font-bold text-[clamp(3.3rem,8.4vw,6.7rem)] leading-[0.95] tracking-[-0.015em] text-[#0F172A] flex flex-col items-start">
+              {/* Row 1: BUILD. */}
+              <span className="relative inline-flex items-center w-fit">
+                <span className="relative inline-block pr-1 border-t border-b border-l border-r border-[#0F172A]/12 py-[0.03em]">
+                  <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -top-[5.5px] -left-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                    <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                    <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                  </svg>
+                  <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -top-[5.5px] -right-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                    <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                    <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                  </svg>
+                  <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -bottom-[5.5px] -left-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                    <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                    <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                  </svg>
+                  <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -bottom-[5.5px] -right-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                    <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                    <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                  </svg>
+                  BUILD.
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:inline-flex items-center gap-1 ml-3 -mt-6 font-mono text-[10px] font-bold tracking-[0.06em] text-[#475569] leading-none whitespace-nowrap"
+                >
+                  +01 / CORE
+                </span>
               </span>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Row 2: DESIGN. */}
+              <span className="relative inline-flex items-end w-fit -mt-px">
+                <span className="relative inline-block pr-1 border-t border-b border-l border-r border-[#0F172A]/12 py-[0.03em]">
+                  <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -top-[5.5px] -right-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                    <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                    <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                  </svg>
+                  <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -bottom-[5.5px] -left-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                    <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                    <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                  </svg>
+                  <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -bottom-[5.5px] -right-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                    <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                    <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                  </svg>
+                  DESIGN.
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:inline-block ml-3 mb-1.5 font-mono text-[10px] font-bold tracking-[0.06em] text-[#475569] leading-none whitespace-nowrap"
+                >
+                  SCALE 1:1
+                </span>
+              </span>
+
+              {/* Row 3: EMPOWER. */}
+              <span className="relative inline-block w-fit -mt-px pr-1 border-t border-b border-l border-r border-[#0F172A]/12 py-[0.03em]">
+                <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -top-[5.5px] -right-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                  <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                  <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                </svg>
+                <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -bottom-[5.5px] -left-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                  <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                  <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                </svg>
+                <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -bottom-[5.5px] -right-[5.5px] w-[11px] h-[11px] stroke-[#64748B]" strokeWidth="1">
+                  <line x1="5.5" y1="0" x2="5.5" y2="11" />
+                  <line x1="0" y1="5.5" x2="11" y2="5.5" />
+                </svg>
+                EMPOWER.
+              </span>
+            </h1>
+
+            <p className="mt-6 max-w-[46ch] text-[14px] sm:text-[15.5px] leading-[1.6] text-[#1E293B]">
+              {lang === 'BN'
+                ? 'The dual-engine web infrastructure for Bangladeshi commerce. Auto-generate from 10 fields or craft bespoke layouts on a visual canvas.'
+                : 'Dual-engine web infrastructure for Bangladeshi commerce. Generate from 10 fields or craft bespoke layouts on a visual canvas.'}
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onOpenConsultation}
+                className="h-10 sm:h-11 px-5 sm:px-6 bg-[#1D56DB] hover:bg-[#0F172A] text-white text-[13px] sm:text-[13.5px] font-bold rounded-[2px] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {lang === 'BN' ? '১০ সেকেন্ডে পেজ বানান →' : 'Build in 10s →'}
+              </button>
+              <button
+                type="button"
+                onClick={() => (onOpenVisualEditor ? onOpenVisualEditor() : openEditor())}
+                className="h-10 sm:h-11 px-5 sm:px-6 bg-white hover:bg-[#0F172A] text-[#0F172A] hover:text-white border border-[#0F172A] text-[13px] sm:text-[13.5px] font-bold rounded-[2px] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {lang === 'BN' ? 'ভিজ্যুয়াল এডিটর' : 'Visual Editor'}
+              </button>
+            </div>
+          </div>
+
+          {/* Right Pale-Slate Rail — Kept Compact: ONLY Wireframe ⇄ Blue Connectors ⇄ Live iPhone */}
+          <div className="border-t md:border-t-0 md:border-l border-[#0F172A] bg-[#EEF1F5] px-3 py-5 sm:py-6 flex items-center justify-center">
+            <div className="relative flex items-center justify-center gap-0">
+              {/* Left Low-Fi Wireframe Card (compact) */}
+              <div className="w-[82px] sm:w-[88px] shrink-0 bg-white/85 border border-[#64748B] rounded-[4px] p-1 space-y-1 shadow-sm">
+                <div className="flex items-center justify-between pb-0.5 border-b border-[#CBD5E1]">
+                  <span className="font-mono text-[5.5px] font-bold text-[#475569]">01</span>
+                  <span className="flex gap-0.5">
+                    <i className="w-1 h-1 rounded-full bg-[#94A3B8] block" />
+                    <i className="w-1 h-1 rounded-full bg-[#CBD5E1] block" />
+                  </span>
+                </div>
+                <div className="h-2.5 border border-[#94A3B8] bg-white px-0.5 flex items-center">
+                  <div className="h-1 w-3/4 bg-[#CBD5E1]" />
+                </div>
+                <div className="h-2.5 border border-[#94A3B8] bg-white px-0.5 flex items-center">
+                  <div className="h-1 w-1/2 bg-[#CBD5E1]" />
+                </div>
+                <div className="h-4 border border-[#94A3B8] bg-white p-0.5 space-y-0.5">
+                  <div className="h-1 w-full bg-[#CBD5E1]" />
+                  <div className="h-1 w-2/3 bg-[#E2E8F0]" />
+                </div>
+                <div className="grid grid-cols-2 gap-1 pt-0.5">
+                  <div className="h-7 border border-[#94A3B8] bg-[#F8FAFC] relative overflow-hidden">
+                    <svg viewBox="0 0 40 40" className="w-full h-full stroke-[#CBD5E1]" strokeWidth="1" aria-hidden="true">
+                      <line x1="0" y1="0" x2="40" y2="40" />
+                      <line x1="40" y1="0" x2="0" y2="40" />
+                    </svg>
+                  </div>
+                  <div className="h-7 border border-[#94A3B8] bg-white p-0.5 flex flex-col justify-between">
+                    <div className="h-1 w-full bg-[#CBD5E1]" />
+                    <div className="h-1.5 w-full bg-[#1D56DB]/80" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Curved Blue Node Connectors */}
+              <svg
+                viewBox="0 0 40 130"
+                fill="none"
+                aria-hidden="true"
+                className="w-7 h-28 shrink-0 -mx-1 z-10 overflow-visible"
+              >
+                <path d="M 0 70 C 18 70, 14 36, 38 36" stroke="#1D56DB" strokeWidth="1.4" />
+                <path d="M 0 86 C 18 86, 18 86, 38 86" stroke="#1D56DB" strokeWidth="1.4" />
+                <path d="M 14 70 L 14 104 L 38 104" stroke="#1D56DB" strokeWidth="1.2" strokeDasharray="2 2" />
+                <circle cx="0" cy="70" r="2.6" fill="#FFFFFF" stroke="#1D56DB" strokeWidth="1.4" />
+                <circle cx="0" cy="86" r="2.6" fill="#FFFFFF" stroke="#1D56DB" strokeWidth="1.4" />
+                <circle cx="38" cy="36" r="2.6" fill="#1D56DB" />
+                <circle cx="38" cy="86" r="2.6" fill="#1D56DB" />
+                <circle cx="38" cy="104" r="2.2" fill="#FFFFFF" stroke="#1D56DB" strokeWidth="1.3" />
+              </svg>
+
+              {/* Live Rounded iPhone Mockup (compact) */}
+              <button
+                type="button"
+                onClick={() => openEditor('template-7')}
+                aria-label="Open live product page preview"
+                className="group w-[116px] sm:w-[126px] shrink-0 rounded-[18px] bg-[#0B0F17] p-[3.5px] shadow-[0_12px_24px_rgba(15,23,42,0.18)] cursor-pointer transition-transform duration-200 hover:-translate-y-0.5 text-left"
+              >
+                <div className="w-full rounded-[15px] bg-white overflow-hidden">
+                  <div className="px-1.5 pt-1 pb-0.5 flex items-center justify-between text-[5.5px] font-mono font-bold text-[#0F172A]">
+                    <span>9:41</span>
+                    <span className="w-7 h-1.5 rounded-full bg-[#0B0F17] block" />
+                    <span>5G</span>
+                  </div>
+                  <div className="px-1.5 py-0.5 flex items-center justify-between border-b border-[#F1F5F9]">
+                    <span className="w-2 h-2 rounded-full bg-[#1D56DB] block" />
+                    <span className="w-2 h-[1.5px] bg-[#0F172A] block" />
+                  </div>
+                  <div className="bg-[#F4F3EE] p-1">
+                    <img
+                      src="/assets/templates8/images/beetroot_jar_podium_1798435084139.jpg"
+                      alt="Organic product jar"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-[64px] object-cover rounded-[2px] block group-hover:scale-[1.03] transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="px-1.5 pt-1 pb-1.5 space-y-1">
+                    <p className="text-[6.5px] font-extrabold text-[#0F172A] leading-tight truncate">
+                      Pure Organic Jar
+                    </p>
+                    <div className="grid grid-cols-2 gap-1">
+                      <div className="border border-[#E2E8F0] rounded-[2px] p-0.5 bg-[#F8FAFC]">
+                        <img
+                          src="/assets/templates8/images/beetroot_benefits_jars_1798435084964.jpg"
+                          alt="Pack option 1"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-6 object-cover rounded-[1px] block"
+                        />
+                        <span className="block font-mono text-[5px] font-bold text-[#0F172A] pt-0.5 text-center">
+                          ৳500
+                        </span>
+                      </div>
+                      <div className="border border-[#E2E8F0] rounded-[2px] p-0.5 bg-[#F8FAFC]">
+                        <img
+                          src="/assets/templates8/images/nogas_powder_jar_1798435084618.jpg"
+                          alt="Pack option 2"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-6 object-cover rounded-[1px] block"
+                        />
+                        <span className="block font-mono text-[5px] font-bold text-[#0F172A] pt-0.5 text-center">
+                          ৳690
+                        </span>
+                      </div>
+                    </div>
+                    <div className="h-3.5 w-full rounded-[2px] bg-[#1D56DB] text-white text-[5.5px] font-bold flex items-center justify-center uppercase tracking-[0.04em]">
+                      ORDER NOW
+                    </div>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SAVED PAGES (Only rendered when user already created pages) */}
+      {savedPages.length > 0 && (
+        <section className="bg-[#F8FAFC] border-b border-[#0F172A] py-5">
+          <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-8 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="font-mono text-[11px] font-bold uppercase text-[#0F172A]">
+                  SAVED PAGES ({savedPages.length})
+                </span>
+                <span className="text-[11.5px] font-medium text-[#475569]">
+                  {isOwner
+                    ? 'ওনার অ্যাকাউন্ট · কোনো পেমেন্ট বাধ্যবাধকতা নেই'
+                    : 'ড্রাফট সেভ ফ্রি · লাইভ প্রতি পেজ ৳৪৯/মাস বা ৳১৯৯ এককালীন'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenConsultation}
+                className="font-mono text-[11px] font-bold text-[#1D56DB] hover:underline cursor-pointer"
+              >
+                + NEW
+              </button>
+            </div>
+            <div className="border border-[#0F172A] bg-white divide-y divide-[#CBD5E1]">
               {savedPages.map((item) => {
-                const tplMeta = getTemplateMeta(item.data.templateId || 'royal-maroon');
+                const tplMeta = getTemplateMeta(item.data.templateId || 'template-1');
                 const price = item.data.offerPrice || item.data.regularPrice || 0;
                 return (
                   <div
                     key={item.id}
-                    className="bg-white border border-[#E2E8F0] rounded-[10px] p-4 flex flex-col justify-between gap-3"
+                    className="px-3 py-2.5 flex items-center justify-between gap-2"
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#718096]">
-                        <span className="truncate font-medium">{tplMeta.englishName}</span>
-                        <span className="shrink-0 tabular-nums">{item.savedAt}</span>
-                      </div>
-                      <h3 className="text-sm font-bold text-[#003366] line-clamp-1">
+                    <div className="min-w-0 flex items-baseline gap-2.5">
+                      <span className="text-xs sm:text-sm font-bold text-[#0F172A] truncate">
                         {item.data.productTitle}
-                      </h3>
-                      <div className="text-xs font-bold text-[#FD7F30] tabular-nums">
-                        {price > 0 ? `৳${price}` : 'Ready Page'}
-                        {item.data.brandName ? ` · ${item.data.brandName}` : ''}
-                      </div>
+                      </span>
+                      <span className="font-mono text-[10px] text-[#64748B] truncate hidden sm:inline">
+                        {tplMeta.englishName}
+                      </span>
                     </div>
-
-                    <div className="flex items-center gap-1.5 pt-2.5 border-t border-[#EDF2F7]">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="font-mono text-xs font-bold mr-1">
+                        {price > 0 ? `৳${price}` : 'DRAFT'}
+                      </span>
                       <button
                         type="button"
                         onClick={() => onOpenSavedPage?.(item, 'live')}
-                        className="flex-1 inline-flex items-center justify-center gap-1 text-xs font-semibold bg-[#003366] hover:bg-[#002244] text-white px-2.5 py-1.5 rounded-[5px] transition-colors cursor-pointer whitespace-nowrap"
+                        className="h-7 px-2 bg-[#1D56DB] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.5 shrink-0" />
-                        <span>Live View</span>
+                        <Eye className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onOpenSavedPage?.(item, 'edit')}
-                        className="inline-flex items-center justify-center gap-1 text-xs font-semibold bg-white hover:bg-[#F7FAFC] text-[#003366] border border-[#CBD5E1] px-2.5 py-1.5 rounded-[5px] transition-colors cursor-pointer whitespace-nowrap"
+                        className="h-7 px-2 border border-[#0F172A] text-[#0F172A] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Edit className="w-3.5 h-3.5 shrink-0" />
-                        <span>এডিট</span>
+                        <Edit className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => downloadSingleHtmlFile(item.data)}
-                        title="Download HTML"
-                        className="p-1.5 bg-white hover:bg-[#F7FAFC] text-[#003366] border border-[#CBD5E1] rounded-[5px] transition-colors cursor-pointer"
+                        className="h-7 w-7 border border-[#CBD5E1] text-[#0F172A] inline-flex items-center justify-center cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onDeleteSavedPage?.(item.id)}
-                        title="Delete"
-                        className="p-1.5 bg-white hover:bg-rose-50 text-[#718096] hover:text-rose-600 border border-[#CBD5E1] rounded-[5px] transition-colors cursor-pointer"
+                        className="h-7 w-7 border border-[#CBD5E1] text-[#64748B] hover:text-rose-700 inline-flex items-center justify-center cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3 h-3" />
                       </button>
                     </div>
                   </div>
@@ -253,467 +379,530 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
       )}
 
-      {/* 2. PLATFORM OVERVIEW 50/50 SPLIT SECTION matching landingpagebd.com */}
-      <section id="about-us" className="bg-white py-12 sm:py-16 lg:py-20">
-        <div className="max-w-[1140px] mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
-            {/* Left: Clean Square Showcase Image */}
-            <div className="w-full max-w-[500px] mx-auto lg:mx-0">
-              <div className="rounded-[10px] overflow-hidden shadow-md border border-[#EDF2F7] bg-[#F7FAFC]">
-                <img
-                  src="/src/assets/images/about_conversion_growth_1795959413764.jpg"
-                  alt="Self-Service E-Commerce Landing Page Builder"
-                  referrerPolicy="no-referrer"
-                  className="w-full aspect-square object-cover"
-                />
-              </div>
-            </div>
+      {/* BAND 1: HORIZONTAL TICKET & SPEC STRIP → NODE CANVAS (EXACT GROUPED STRUCTURE) */}
+      <section id="engine" className="bg-white border-b border-[#0F172A] py-14 sm:py-20 lg:py-24 scroll-mt-16">
+        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-8 space-y-10">
+          <h2 className="font-poster uppercase font-bold text-[clamp(1.75rem,4.6vw,3.1rem)] leading-[1.02] tracking-[-0.01em] text-[#0F172A] max-w-[18ch]">
+            BAND 1: HORIZONTAL TICKET &amp; SPEC STRIP → NODE CANVAS
+          </h2>
 
-            {/* Right: Headline, Copy & Builder CTAs */}
-            <div className="space-y-5 text-center lg:text-left">
-              <h2 className="font-bn-display text-2xl sm:text-4xl lg:text-[42px] font-bold text-[#003366] leading-[1.16]">
-                ডেভেলপার ছাড়াই নিজে বানান প্রফেশনাল ল্যান্ডিং পেজ!
-              </h2>
-
-              <p className="text-[#161616] text-sm sm:text-base lg:text-[17px] leading-relaxed font-medium">
-                আগে একটি ল্যান্ডিং পেজ তৈরি করতে ডিজাইনার বা ডেভেলপারের কাছে গিয়ে হাজার হাজার টাকা খরচ এবং দিনের পর
-                দিন অপেক্ষা করতে হতো। <strong className="font-bold">Code Karigor</strong>-এ আপনি শুধু পণ্যের নাম,
-                দাম ও ছবি দিলেই <strong className="font-bold">মাত্র ১০ সেকেন্ডে</strong> ফানেল-অপ্টিমাইজড কাস্টম
-                ল্যান্ডিং পেজ তৈরি হয়ে যাবে। আমাদের <strong className="font-bold">AI Copywriter</strong> নিজেই ৬০+
-                শব্দের বিবরণ ও পণ্যের ছবি সাজিয়ে দেবে!
-              </p>
-
-              <p className="text-[#161616] text-base sm:text-lg font-bold">
-                কোনো অপেক্ষা নয়—নিজেই নিজের পণ্যের ল্যান্ডিং পেজ তৈরি করে এখনই সেল শুরু করুন!
-              </p>
-
-              <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                <button
-                  type="button"
-                  onClick={onOpenConsultation}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#FD7F30] hover:bg-[#003366] text-white text-base font-medium rounded-[5px] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Sparkles className="w-5 h-5 shrink-0" />
-                  <span>ফ্রি পেজ তৈরি করুন</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={scrollToTemplates}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#003366] hover:bg-[#FD7F30] text-white text-base font-medium rounded-[5px] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <span>টেমপ্লেট দেখুন</span>
-                  <ArrowDownCircle className="w-5 h-5 shrink-0" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. BENEFITS 3x3 DASHED-BORDER ICON GRID matching landingpagebd.com */}
-      <section
-        id="benefits"
-        className="bg-[#F7FAFC] py-14 sm:py-20 border-y border-[#E2E8F0]"
-      >
-        <div className="max-w-[1140px] mx-auto px-4 sm:px-6">
-          <div className="text-center space-y-2 mb-10 sm:mb-12">
-            <h2 className="font-bn-display text-2xl sm:text-4xl font-bold text-[#003366] leading-tight">
-              কেন Code Karigor দিয়ে নিজেই ল্যান্ডিং পেজ তৈরি করবেন?
-            </h2>
-            <p className="text-base sm:text-2xl font-medium text-black">
-              কোনো কোডিং ছাড়াই পণ্যের সেল বাড়ানোর সব স্মার্ট টুলস এক প্ল্যাটফর্মে!
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {BENEFIT_ITEMS.map(({ title, desc, Icon }) => (
-              <div
-                key={title}
-                className="bg-white border border-dashed border-[#003366]/65 hover:border-[#FD7F30] p-7 text-center transition-colors flex flex-col items-center"
+          {/* Always side-by-side just like the screenshot */}
+          <div className="grid grid-cols-[142px_1fr] sm:grid-cols-[200px_1fr] gap-3 sm:gap-5 items-stretch">
+            {/* Left: EXACT 4-Group Connected Spec Stack (01 | 02-07 | 08-09 | 10) */}
+            <div className="flex flex-col justify-between">
+              {/* Group 1: 01 */}
+              <button
+                type="button"
+                onClick={() => setActiveField('01. Product Name')}
+                className={`w-full text-left px-2.5 sm:px-3 py-2 border border-[#0F172A] text-[10.5px] sm:text-[12px] font-medium cursor-pointer transition-colors ${
+                  activeField === '01. Product Name' ? 'bg-[#EFF6FF] font-bold text-[#1D56DB]' : 'bg-white text-[#0F172A]'
+                }`}
               >
-                <div className="w-14 h-14 rounded-full bg-black text-white flex items-center justify-center mb-4 shrink-0">
-                  <Icon className="w-6 h-6" />
-                </div>
-                <h3 className="font-bn-display text-xl font-bold text-black mb-2">
-                  {title}
-                </h3>
-                <p className="text-[15px] text-[#2D3748] leading-relaxed">
-                  {desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+                01. Product Name
+              </button>
 
-      {/* 4. READY-MADE BANGLADESHI TEMPLATES (6 Templates Studio Integration) */}
-      <section id="templates" className="bg-white py-14 sm:py-18 border-b border-[#E2E8F0]">
-        <div className="max-w-[1140px] mx-auto px-4 sm:px-6">
-          <div className="text-center space-y-2 mb-10">
-            <p className="font-display text-sm font-semibold text-[#FD7F30] uppercase tracking-wider">
-              Ready-Made Templates
-            </p>
-            <h2 className="font-bn-display text-2xl sm:text-4xl font-bold text-[#003366]">
-              রেডিমেড বাংলাদেশী টেমপ্লেটসমূহ
-            </h2>
-            <p className="text-sm sm:text-base text-[#4A5568] max-w-2xl mx-auto">
-              পছন্দের যেকোনো ডিজাইনে ক্লিক করে শুধু পণ্যের তথ্য দিন—মাত্র ১০ সেকেন্ডে আপনার ল্যান্ডিং পেজ রেডি!
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {LANDING_TEMPLATES.map((tpl, index) => (
-              <article
-                key={tpl.id}
-                onClick={() => (onSelectTemplate ? onSelectTemplate(tpl.id) : onOpenConsultation())}
-                className="group bg-[#F9F9FB] rounded-[10px] border-2 border-[#E2E8F0] hover:border-[#FD7F30] overflow-hidden transition-all duration-200 flex flex-col cursor-pointer hover:-translate-y-0.5"
-              >
-                <div className="relative h-52 bg-white overflow-hidden border-b border-[#E2E8F0]">
-                  <img
-                    src={tpl.previewImage}
-                    alt={`${tpl.name} (${tpl.englishName})`}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top group-hover:object-bottom transition-all duration-[2400ms] ease-in-out"
-                  />
-                </div>
-
-                <div className="p-5 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs text-[#4A5568]">
-                      <span className="tabular-nums font-display">0{index + 1} · {tpl.englishName}</span>
-                      <span
-                        className="w-3 h-3 rounded-sm shrink-0 border border-black/15"
-                        style={{ backgroundColor: tpl.primaryColor }}
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <h3 className="text-base font-bold text-[#003366] group-hover:text-[#FD7F30] transition-colors">
-                      {tpl.name}
-                    </h3>
-                  </div>
-
-                  <div className="pt-3 border-t border-dashed border-[#CBD5E1] flex items-center justify-between text-xs font-bold text-[#003366]">
-                    <span>এই ডিজাইনে তৈরি করুন</span>
-                    <ArrowUpRight className="w-4 h-4 text-[#FD7F30] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 5. SELF-SERVICE PLATFORM PRICING SECTION matching landingpagebd.com */}
-      <section id="pricing" className="bg-white py-14 sm:py-20 border-b border-[#E2E8F0]">
-        <div className="max-w-[1140px] mx-auto px-4 sm:px-6">
-          <div className="text-center space-y-2.5 max-w-4xl mx-auto mb-12">
-            <p className="font-display text-base sm:text-lg font-medium text-black">
-              Simple &amp; Transparent Builder Plans
-            </p>
-            <h2 className="font-bn-display text-2xl sm:text-[36px] font-bold text-[#003366] leading-tight">
-              আপনার বাজেটের মধ্যে ব্যবসার সেরা সল্যুশন
-            </h2>
-            <p className="text-sm sm:text-base text-black font-medium leading-relaxed">
-              ফ্রি ট্রায়াল দিয়ে এখনই নিজে ল্যান্ডিং পেজ বানিয়ে দেখুন। আনলিমিটেড পেজ বিল্ড, AI কপি রাইটার,
-              অর্ডার ও কুরিয়ার প্যানেল এবং ১-ক্লিকে HTML কোড এক্সপোর্টের জন্য নিচের সেরা প্ল্যানটি বেছে নিন।
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-stretch">
-            {/* CARD 1: Starter Free */}
-            <div className="bg-[#F9F9FB] border-2 border-[#003366] rounded-[14px] flex flex-col justify-between overflow-hidden">
-              <div>
-                <div className="pt-7 px-5 text-center">
-                  <h3 className="font-display text-[26px] font-bold text-black">Starter</h3>
-                  <p className="text-sm font-medium text-black mt-1">
-                    নতুন উদ্যোক্তা ও ফ্রি ট্রায়ালের জন্য
-                  </p>
-                </div>
-
-                <div className="py-5 px-5 text-center flex items-start justify-center gap-1">
-                  <span className="font-bn-display text-[48px] font-semibold text-black leading-none">
-                    ফ্রি
-                  </span>
-                </div>
-
-                <ul className="px-6 text-center text-[15px] text-black font-medium">
-                  {[
-                    '1 Landing Page Build',
-                    'All 6 BD Templates Access',
-                    'AI Copywriter Preview',
-                    'Cash on Delivery Order Form',
-                    'Instant Live Preview',
-                  ].map((feat) => (
-                    <li key={feat} className="py-3.5 relative">
-                      <span>{feat}</span>
-                      <span className="block mx-auto mt-3.5 w-[45%] border-b border-dashed border-[#D6D6D6]" />
-                    </li>
-                  ))}
-                </ul>
+              <div className="flex flex-col items-center py-1" aria-hidden="true">
+                <div className="w-px h-3 bg-[#0F172A]" />
+                <div className="w-0 h-0 border-l-[3.5px] border-l-transparent border-r-[3.5px] border-r-transparent border-t-[5px] border-t-[#0F172A]" />
               </div>
 
-              <div className="pt-6 pb-9 px-6 text-center">
-                <button
-                  type="button"
-                  onClick={onOpenConsultation}
-                  className="w-full max-w-[240px] py-2.5 border-2 border-[#FD7F30] bg-transparent hover:bg-[#FD9F5C] hover:border-[#FD9F5C] text-[#333333] hover:text-white text-lg font-medium rounded-[4px] transition-colors cursor-pointer"
-                >
-                  ফ্রি শুরু করুন
-                </button>
-              </div>
-            </div>
-
-            {/* CARD 2: Pro Seller (#61CE70 green border + Recommended ribbon) */}
-            <div className="relative bg-[#F9F9FB] border-2 border-[#61CE70] rounded-[14px] flex flex-col justify-between overflow-hidden">
-              <div className="absolute top-5 -left-9 w-36 bg-[#61CE70] text-white text-xs font-bold text-center py-1 -rotate-45 shadow-xs pointer-events-none">
-                Recommended
-              </div>
-
-              <div>
-                <div className="pt-7 px-5 text-center">
-                  <h3 className="font-display text-[26px] font-bold text-black">Pro Seller</h3>
-                  <p className="text-sm font-medium text-black mt-1">
-                    অনলাইন শপ ও অ্যাড ক্যাম্পেইনের জন্য
-                  </p>
-                </div>
-
-                <div className="py-5 px-5 text-center flex items-baseline justify-center gap-1">
-                  <span className="text-2xl font-semibold text-black self-start mt-1">৳</span>
-                  <span className="font-bn-display text-[52px] font-semibold text-black leading-none tabular-nums">
-                    990
-                  </span>
-                  <span className="text-sm text-[#333333] font-medium">/ মাস</span>
-                </div>
-
-                <ul className="px-6 text-center text-[15px] text-black font-medium">
-                  {[
-                    'Unlimited Landing Pages',
-                    'Full AI Copywriter (60+ Words)',
-                    'Auto Product Photo Finder',
-                    '1-Click HTML Code Download',
-                    'Order & Courier Admin Panel',
-                    'bKash, Nagad & COD Checkout',
-                    'Client-Controlled Sections',
-                  ].map((feat) => (
-                    <li key={feat} className="py-3.5 relative">
-                      <span>{feat}</span>
-                      <span className="block mx-auto mt-3.5 w-[45%] border-b border-dashed border-[#D6D6D6]" />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="pt-6 pb-9 px-6 text-center">
-                <button
-                  type="button"
-                  onClick={onOpenConsultation}
-                  className="w-full max-w-[240px] py-2.5 border-2 border-[#FD7F30] bg-transparent hover:bg-[#FD9F5C] hover:border-[#FD9F5C] text-[#333333] hover:text-white text-lg font-medium rounded-[4px] transition-colors cursor-pointer"
-                >
-                  Pro শুরু করুন
-                </button>
-              </div>
-            </div>
-
-            {/* CARD 3: Agency (#FD7F30 orange border + Winner! badge + Solid Orange Button) */}
-            <div className="relative bg-[#F9F9FB] border-2 border-[#FD7F30] rounded-[14px] flex flex-col justify-between overflow-hidden">
-              <div className="absolute top-3 right-3 w-[68px] h-[68px] rounded-full bg-[#FD7F30] text-white text-xs font-bold flex items-center justify-center shadow-sm pointer-events-none">
-                Winner!
-              </div>
-
-              <div>
-                <div className="pt-7 px-5 text-center">
-                  <h3 className="font-display text-[26px] font-semibold text-black">Agency</h3>
-                  <p className="text-sm font-medium text-black mt-1">
-                    একাধিক শপ ও ক্লায়েন্ট হ্যান্ডলিংয়ের জন্য
-                  </p>
-                </div>
-
-                <div className="py-5 px-5 text-center flex items-baseline justify-center gap-1 flex-wrap">
-                  <span className="text-2xl font-semibold text-black self-start mt-1">৳</span>
-                  <span className="font-bn-display text-[52px] font-semibold text-black leading-none tabular-nums">
-                    2990
-                  </span>
-                  <span className="text-sm text-[#333333] font-medium">/ মাস</span>
-                </div>
-
-                <ul className="px-6 text-center text-[15px] text-black font-medium">
-                  {[
-                    'Everything in Pro Seller',
-                    'Multi-Shop Client Workspaces',
-                    'Custom Domain Live Requests',
-                    'Saved Page History & Versioning',
-                    'Bulk Order Management Panel',
-                    'Facebook Pixel & Tracking Ready',
-                    'Full HTML Package Export',
-                    'Custom Section Visibility Control',
-                    'Priority Builder Support',
-                  ].map((feat) => (
-                    <li key={feat} className="py-3 relative">
-                      <span>{feat}</span>
-                      <span className="block mx-auto mt-3 w-[45%] border-b border-dashed border-[#D6D6D6]" />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="pt-6 pb-9 px-6 text-center">
-                <button
-                  type="button"
-                  onClick={onOpenConsultation}
-                  className="w-full max-w-[240px] py-2.5 border-2 border-[#FD7F30] bg-[#FD7F30] hover:bg-black hover:border-black text-white text-lg font-medium rounded-[4px] transition-colors cursor-pointer"
-                >
-                  বিল্ডার খুলুন
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. FAQs SECTION matching landingpagebd.com */}
-      <section id="faqs" className="bg-[#F7FAFC] py-14 sm:py-20 border-b border-[#E2E8F0]">
-        <div className="max-w-[960px] mx-auto px-4 sm:px-6">
-          <div className="text-center space-y-1.5 mb-10">
-            <p className="font-display text-lg font-semibold text-[#003366]">FAQs</p>
-            <h2 className="font-bn-display text-2xl sm:text-[28px] font-semibold text-black">
-              আপনার কিছু প্রশ্নের উত্তর
-            </h2>
-          </div>
-
-          <div className="space-y-3">
-            {FAQ_ITEMS.map((item, idx) => {
-              const isOpen = openFaqIdx === idx;
-              return (
-                <div key={item.q} className="space-y-1.5">
+              {/* Group 2: 02..07 inside ONE bordered rectangle */}
+              <div className="border border-[#0F172A] bg-white divide-y divide-[#CBD5E1]">
+                {[
+                  '02. Price ৳',
+                  '03. Dhaka COD',
+                  '04. Outside COD',
+                  '05. bKash / Nagad',
+                  '06. Steadfast / Pathao',
+                  '07. Customer Form',
+                ].map((item) => (
                   <button
+                    key={item}
                     type="button"
-                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className={`w-full bg-white border border-[#EAEAEA] rounded-[10px] overflow-hidden flex items-center justify-between text-left transition-colors cursor-pointer ${
-                      isOpen ? 'text-[#FD7F30]' : 'text-black hover:text-[#003366]'
+                    onClick={() => setActiveField(item)}
+                    className={`w-full text-left px-2.5 sm:px-3 py-1.5 text-[10.5px] sm:text-[12px] font-medium cursor-pointer transition-colors block ${
+                      activeField === item ? 'bg-[#EFF6FF] font-bold text-[#1D56DB]' : 'text-[#0F172A] hover:bg-[#F8FAFC]'
                     }`}
                   >
-                    <div className="flex items-center gap-4 min-w-0">
-                      <span className="w-14 sm:w-[70px] self-stretch bg-[#242424] text-[#EDEDED] flex items-center justify-center py-4 shrink-0">
-                        <HelpCircle className="w-5 h-5" />
-                      </span>
-                      <span className="py-4 pr-2 text-base sm:text-lg font-medium leading-snug">
-                        {item.q}
-                      </span>
-                    </div>
+                    {item}
+                  </button>
+                ))}
+              </div>
 
-                    <span className="pr-4 sm:pr-5 text-[#333333] shrink-0">
-                      {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                    </span>
+              <div className="flex flex-col items-center py-1" aria-hidden="true">
+                <div className="w-px h-3 bg-[#0F172A]" />
+                <div className="w-0 h-0 border-l-[3.5px] border-l-transparent border-r-[3.5px] border-r-transparent border-t-[5px] border-t-[#0F172A]" />
+              </div>
+
+              {/* Group 3: 08..09 inside ONE bordered rectangle */}
+              <div className="border border-[#0F172A] bg-white divide-y divide-[#CBD5E1]">
+                {['08. Meta Pixel ID', '09. Live URL'].map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setActiveField(item)}
+                    className={`w-full text-left px-2.5 sm:px-3 py-1.5 text-[10.5px] sm:text-[12px] font-medium cursor-pointer transition-colors block ${
+                      activeField === item ? 'bg-[#EFF6FF] font-bold text-[#1D56DB]' : 'text-[#0F172A] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-col items-center py-1" aria-hidden="true">
+                <div className="w-px h-3 bg-[#0F172A]" />
+                <div className="w-0 h-0 border-l-[3.5px] border-l-transparent border-r-[3.5px] border-r-transparent border-t-[5px] border-t-[#0F172A]" />
+              </div>
+
+              {/* Group 4: 10 */}
+              <button
+                type="button"
+                onClick={() => (onOpenVisualEditor ? onOpenVisualEditor() : openEditor())}
+                className="w-full text-left px-2.5 sm:px-3 py-2 border border-[#0F172A] bg-white hover:bg-[#1D56DB] hover:text-white text-[10.5px] sm:text-[12px] font-bold cursor-pointer transition-colors"
+              >
+                10. Publish
+              </button>
+            </div>
+
+            {/* Right: STUDIO CANVAS (DRAG & BUILD) with dashed SVG connectors */}
+            <div className="border border-[#0F172A] bg-white p-3 sm:p-6 flex flex-col justify-between relative">
+              <h3 className="font-poster uppercase text-[12px] sm:text-[15px] font-bold tracking-[0.02em] text-[#0F172A] mb-3">
+                STUDIO CANVAS (DRAG &amp; BUILD)
+              </h3>
+
+              {/* Architectural Schematic Grid Canvas */}
+              <div
+                className="relative flex-1 min-h-[250px] sm:min-h-[300px] border border-[#E2E8F0] p-3 sm:p-5 overflow-hidden"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, rgba(148,163,184,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.12) 1px, transparent 1px)',
+                  backgroundSize: '18px 18px',
+                }}
+              >
+                {/* Dashed connector lines SVG */}
+                <svg
+                  viewBox="0 0 600 320"
+                  fill="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 w-full h-full"
+                  preserveAspectRatio="none"
+                >
+                  <path d="M 285 95 L 350 95 L 350 110 L 380 110" stroke="#475569" strokeWidth="1.2" strokeDasharray="4 4" />
+                  <path d="M 205 165 L 205 205 L 340 205" stroke="#475569" strokeWidth="1.2" strokeDasharray="4 4" />
+                  <path d="M 465 150 L 465 215" stroke="#475569" strokeWidth="1.2" strokeDasharray="4 4" />
+                </svg>
+
+                <div className="relative z-10 grid grid-cols-12 gap-3 sm:gap-5 items-start h-full">
+                  {/* Top-Left Hero Block Node with corner selection handles */}
+                  <button
+                    type="button"
+                    onClick={() => (onOpenVisualEditor ? onOpenVisualEditor() : openEditor())}
+                    className="col-span-7 relative border border-[#0F172A] bg-white p-2.5 sm:p-3.5 shadow-[0_6px_18px_rgba(15,23,42,0.08)] cursor-pointer text-left hover:border-[#1D56DB] transition-colors"
+                  >
+                    <span className="absolute -top-1 -left-1 w-2 h-2 border border-[#0F172A] bg-white" />
+                    <span className="absolute -top-1 -right-1 w-2 h-2 border border-[#0F172A] bg-white" />
+                    <span className="absolute -bottom-1 -left-1 w-2 h-2 border border-[#0F172A] bg-white" />
+                    <span className="absolute -bottom-1 -right-1 w-2 h-2 border border-[#0F172A] bg-white" />
+                    <div className="h-2.5 sm:h-3 w-3/4 bg-[#0F172A] mb-2" />
+                    <div className="h-1.5 w-full bg-[#CBD5E1] mb-1.5" />
+                    <div className="h-1.5 w-4/5 bg-[#E2E8F0] mb-3" />
+                    <div className="h-4 sm:h-5 w-16 sm:w-24 bg-[#1D56DB]" />
                   </button>
 
-                  {isOpen && (
-                    <div className="bg-white/80 border border-[#E8E8E8] rounded-[10px] p-5 sm:p-6 text-[15px] sm:text-base font-medium text-black leading-relaxed">
-                      {item.a}
+                  {/* Top-Right Compact Layout Frame Node */}
+                  <div className="col-span-5 border border-[#475569] bg-white p-2 sm:p-3 shadow-sm">
+                    <div className="flex items-center gap-1.5 mb-2 text-[#475569]">
+                      <Monitor className="w-3 h-3" />
+                      <Smartphone className="w-3 h-3" />
                     </div>
-                  )}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <div className="h-8 sm:h-12 bg-[#F1F5F9] border border-[#CBD5E1]" />
+                      <div className="h-8 sm:h-12 bg-[#EFF6FF] border border-[#CBD5E1]" />
+                    </div>
+                  </div>
+
+                  {/* Bottom-Left Image Upload Node */}
+                  <div className="col-span-5 border border-[#0F172A] bg-white p-2.5 sm:p-3 shadow-sm">
+                    <div className="h-12 sm:h-16 border border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center mb-1.5">
+                      <ImageIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#64748B]" />
+                    </div>
+                    <p className="text-[10px] sm:text-[11px] font-bold text-[#0F172A]">Image Upload</p>
+                  </div>
+
+                  {/* Bottom-Right Official bKash Node */}
+                  <div className="col-span-7 border border-[#0F172A] bg-white px-3 py-4 sm:py-5 flex items-center justify-center gap-3 shadow-sm">
+                    <img
+                      src="/assets/payments/bkash.svg"
+                      alt="bKash"
+                      className="h-7 sm:h-10 w-auto object-contain"
+                    />
+                  </div>
                 </div>
-              );
-            })}
+              </div>
+
+              <p className="mt-3 sm:mt-4 text-[11px] sm:text-[13px] text-[#334155]">
+                Form to live in 10 seconds or drag, drop, and custom code.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 7. INSTANT PAGE BUILDER LAUNCH CARD (Matches landingpagebd.com bottom section style) */}
-      <section id="contact" className="bg-[#FCFCFC] py-14 sm:py-20">
-        <div className="max-w-[550px] mx-auto px-4 sm:px-6 text-center space-y-5">
-          <div className="space-y-1.5">
-            <p className="font-display text-xl font-bold uppercase text-black">Quick Launch</p>
-            <h2 className="font-bn-display text-2xl sm:text-[32px] font-semibold text-[#003366]">
-              এখনই আপনার পণ্যের ল্যান্ডিং পেজ বানান
-            </h2>
+      {/* BAND 2: ELECTRIC ROYAL BLUE — LIVE BDT TELEMETRY & DISPATCH */}
+      <section id="telemetry" className="bg-[#1D56DB] text-white border-b border-[#0F172A] py-14 sm:py-20 lg:py-24 scroll-mt-16">
+        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-8 space-y-10">
+          <h2 className="font-poster uppercase font-bold text-[clamp(1.75rem,4.6vw,3.1rem)] leading-[1.02] tracking-[-0.01em] max-w-[14ch]">
+            LIVE BDT TELEMETRY &amp; DISPATCH
+          </h2>
+
+          {/* Always 4-across KPI strip */}
+          <div className="grid grid-cols-4 gap-2 sm:gap-8">
+            <div>
+              <p className="font-poster text-[clamp(1.3rem,4.8vw,3.2rem)] font-bold leading-none tabular-nums">
+                ৳৮৪,৫০০
+              </p>
+              <p className="mt-1.5 font-mono text-[8.5px] sm:text-[10.5px] uppercase tracking-[0.04em] text-white/85">
+                TODAY&apos;S BDT
+              </p>
+            </div>
+            <div>
+              <p className="font-poster text-[clamp(1.3rem,4.8vw,3.2rem)] font-bold leading-none tabular-nums">
+                54
+              </p>
+              <p className="mt-1.5 font-mono text-[8.5px] sm:text-[10.5px] uppercase tracking-[0.04em] text-white/85">
+                LIVE ORDERS
+              </p>
+            </div>
+            <div>
+              <p className="font-poster text-[clamp(1.3rem,4.8vw,3.2rem)] font-bold leading-none tabular-nums">
+                48
+              </p>
+              <p className="mt-1.5 font-mono text-[8.5px] sm:text-[10.5px] uppercase tracking-[0.04em] text-white/85">
+                DISPATCHED
+              </p>
+            </div>
+            <div>
+              <p className="font-poster text-[clamp(1.3rem,4.8vw,3.2rem)] font-bold leading-none tabular-nums">
+                4.8%
+              </p>
+              <p className="mt-1.5 font-mono text-[8.5px] sm:text-[10.5px] uppercase tracking-[0.04em] text-white/85">
+                CONVERSION RATE
+              </p>
+            </div>
           </div>
 
-          <div>
+          {/* 3 Exact Dispatch Rows */}
+          <div className="border-t border-white/30 divide-y divide-white/25">
+            {DEMO_ORDERS.map((row) => (
+              <div
+                key={row.id}
+                className="py-3 grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-2 sm:gap-5 text-[11px] sm:text-[13.5px]"
+              >
+                <span className="font-mono font-bold tabular-nums whitespace-nowrap">
+                  Order {row.id}
+                </span>
+                <span className="text-white/95 truncate">
+                  Customer: {row.customer}
+                </span>
+                <span className="font-mono font-bold tabular-nums whitespace-nowrap">
+                  {row.amount}
+                </span>
+                <span className="hidden sm:inline font-mono text-white/90 whitespace-nowrap">
+                  {row.method}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => (onOpenAdminPanel ? onOpenAdminPanel() : onOpenConsultation())}
+                  className="h-7 sm:h-8 px-2.5 sm:px-5 bg-white hover:bg-[#0F172A] text-[#0F172A] hover:text-white text-[10.5px] sm:text-[12px] font-bold rounded-[2px] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  অর্ডার পাঠান
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* BAND 3: PROVEN IN THE WILD. (EXACT 3 ZIG-ZAG TALL SHOWCASE ROWS) */}
+      <section id="templates" className="bg-white border-b border-[#0F172A] py-14 sm:py-20 lg:py-24 scroll-mt-16">
+        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-8 space-y-14 sm:space-y-20">
+          <h2 className="font-poster uppercase font-bold text-[clamp(1.75rem,4.6vw,3.1rem)] leading-[1.02] tracking-[-0.01em] text-[#0F172A]">
+            PROVEN IN THE WILD.
+          </h2>
+
+          {/* Row 1: Left Tall Frame, Right Text */}
+          <div className="grid grid-cols-12 gap-4 sm:gap-10 items-center">
             <button
               type="button"
-              onClick={onOpenConsultation}
-              className="inline-flex items-center justify-center gap-2.5 px-6 py-3 bg-[#003366] hover:bg-[#FD7F30] text-white text-lg font-medium rounded-[5px] transition-colors cursor-pointer"
+              onClick={() => openEditor(organicTpl.id)}
+              className="group col-span-7 sm:col-span-6 border border-[#0F172A] bg-white overflow-hidden cursor-pointer shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
             >
-              <Sparkles className="w-5 h-5 shrink-0" />
-              <span>পূর্ণাঙ্গ পেজ বিল্ডার খুলুন</span>
+              <img
+                src={organicTpl.previewImage}
+                alt={organicTpl.englishName}
+                referrerPolicy="no-referrer"
+                className="w-full aspect-[3/4] object-cover object-top block group-hover:scale-[1.02] transition-transform duration-300"
+              />
+            </button>
+            <div className="col-span-5 sm:col-span-6 space-y-2">
+              <h3 className="font-poster uppercase text-[15px] sm:text-[22px] font-bold text-[#0F172A]">
+                NATURAL &amp; ORGANIC
+              </h3>
+              <p className="text-[11.5px] sm:text-[14px] leading-relaxed text-[#334155]">
+                Beetroot &amp; herbal product landing page layout with full order form, live reviews, and BDT pricing.
+              </p>
+              <p className="font-mono text-[10px] sm:text-[11px] font-bold text-[#64748B]">
+                01. Food &amp; Agro
+              </p>
+            </div>
+          </div>
+
+          {/* Row 2: Left Text, Right Tall Frame */}
+          <div className="grid grid-cols-12 gap-4 sm:gap-10 items-center">
+            <div className="col-span-5 sm:col-span-6 space-y-2">
+              <h3 className="font-poster uppercase text-[15px] sm:text-[22px] font-bold text-[#0F172A]">
+                TECH &amp; GADGETS
+              </h3>
+              <p className="text-[11.5px] sm:text-[14px] leading-relaxed text-[#334155]">
+                High-contrast dark landing page with crisp typography, video preview slots, and bKash checkout.
+              </p>
+              <p className="font-mono text-[10px] sm:text-[11px] font-bold text-[#64748B]">
+                02. Electronics
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openEditor(gadgetTpl.id)}
+              className="group col-span-7 sm:col-span-6 border border-[#0F172A] bg-[#0F172A] overflow-hidden cursor-pointer shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
+            >
+              <img
+                src={gadgetTpl.previewImage}
+                alt={gadgetTpl.englishName}
+                referrerPolicy="no-referrer"
+                className="w-full aspect-[3/4] object-cover object-top block group-hover:scale-[1.02] transition-transform duration-300"
+              />
             </button>
           </div>
 
-          <div className="bg-white rounded-[8px] border border-[#E2E8F0] p-6 sm:p-7 shadow-sm text-left">
-            <form onSubmit={handleBottomQuickLaunch} className="space-y-4">
-              <div>
-                <input
-                  type="text"
-                  required
-                  value={quickTitle}
-                  onChange={(e) => setQuickTitle(e.target.value)}
-                  placeholder="পণ্যের নাম লিখুন *"
-                  aria-label="পণ্যের নাম"
-                  className="w-full h-[43px] px-3.5 rounded-[5px] border border-[#003366] text-[15px] text-black placeholder:text-[#718096] focus:outline-none focus:ring-2 focus:ring-[#FD7F30]/40"
-                />
-              </div>
+          {/* Row 3: Left Tall Frame, Right Text */}
+          <div className="grid grid-cols-12 gap-4 sm:gap-10 items-center">
+            <button
+              type="button"
+              onClick={() => openEditor(fashionTpl.id)}
+              className="group col-span-7 sm:col-span-6 border border-[#0F172A] bg-white overflow-hidden cursor-pointer shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
+            >
+              <img
+                src={fashionTpl.previewImage}
+                alt={fashionTpl.englishName}
+                referrerPolicy="no-referrer"
+                className="w-full aspect-[3/4] object-cover object-top block group-hover:scale-[1.02] transition-transform duration-300"
+              />
+            </button>
+            <div className="col-span-5 sm:col-span-6 space-y-2">
+              <h3 className="font-poster uppercase text-[15px] sm:text-[22px] font-bold text-[#0F172A]">
+                APPAREL &amp; FASHION
+              </h3>
+              <p className="text-[11.5px] sm:text-[14px] leading-relaxed text-[#334155]">
+                Editorial fashion landing page built for direct browsing and cash-on-delivery orders.
+              </p>
+              <p className="font-mono text-[10px] sm:text-[11px] font-bold text-[#64748B]">
+                03. Lifestyle
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-              <div>
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  value={quickPrice}
-                  onChange={(e) => setQuickPrice(e.target.value)}
-                  placeholder="অফার প্রাইস (টাকায়) *"
-                  aria-label="অফার প্রাইস"
-                  className="w-full h-[43px] px-3.5 rounded-[5px] border border-[#003366] text-[15px] text-black placeholder:text-[#718096] focus:outline-none focus:ring-2 focus:ring-[#FD7F30]/40"
-                />
-              </div>
+      {/* BAND 4: CODE KARIGOR AGENCY — MONOLITH SOLUTIONS */}
+      <section id="agency" className="bg-white border-b border-[#0F172A] py-16 sm:py-22 lg:py-28 scroll-mt-16">
+        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-8 space-y-12">
+          <h2 className="font-poster uppercase font-bold text-[clamp(2rem,5vw,3.5rem)] leading-[1.02] tracking-[-0.01em] text-[#0F172A]">
+            CODE KARIGOR AGENCY —
+            <br />
+            MONOLITH SOLUTIONS
+          </h2>
 
-              <div>
-                <input
-                  type="text"
-                  value={quickCategory}
-                  onChange={(e) => setQuickCategory(e.target.value)}
-                  placeholder="পণ্যের ধরন / ক্যাটাগরি (যেমন: অর্গানিক ফুড, ফ্যাশন)"
-                  aria-label="পণ্যের ক্যাটাগরি"
-                  className="w-full h-[43px] px-3.5 rounded-[5px] border border-[#003366] text-[15px] text-black placeholder:text-[#718096] focus:outline-none focus:ring-2 focus:ring-[#FD7F30]/40"
-                />
-              </div>
-
-              <div className="space-y-2 pt-0.5">
-                <p className="text-[15px] font-medium text-black">
-                  বিকাশ / নগদ পেমেন্ট অপশন রাখতে চান?
-                </p>
-                <div className="flex flex-wrap items-center gap-5 text-[14px] text-black">
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="bottomPayMode"
-                      checked={quickPayments === 'all'}
-                      onChange={() => setQuickPayments('all')}
-                      className="w-4 h-4 accent-[#003366] cursor-pointer"
-                    />
-                    <span>হ্যাঁ, COD + bKash &amp; Nagad</span>
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="bottomPayMode"
-                      checked={quickPayments === 'cod'}
-                      onChange={() => setQuickPayments('cod')}
-                      className="w-4 h-4 accent-[#003366] cursor-pointer"
-                    />
-                    <span>শুধু ক্যাশ অন ডেলিভারি</span>
-                  </label>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full h-[44px] bg-[#003366] hover:bg-[#002244] text-white font-semibold text-base rounded-[5px] transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+          {/* 3-Column Isometric Wireframe Grid — Full-size stacked on mobile, 3-across on sm+ */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#0F172A] divide-y sm:divide-y-0 sm:divide-x divide-[#0F172A]">
+            <div className="p-6 sm:p-6 lg:p-8 flex flex-col justify-between gap-6">
+              <div
+                className="h-44 sm:h-48 lg:h-56 flex items-center justify-center"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, rgba(148,163,184,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.16) 1px, transparent 1px)',
+                  backgroundSize: '16px 16px',
+                }}
               >
-                <span>ডিজাইন ও পেজ তৈরি করুন</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
+                <svg viewBox="0 0 180 120" fill="none" className="w-full max-w-[210px] h-auto" aria-hidden="true">
+                  <polygon points="48,22 86,40 86,94 48,76" stroke="#334155" strokeWidth="1.2" fill="#FFFFFF" />
+                  <polygon points="48,22 68,12 106,30 86,40" stroke="#334155" strokeWidth="1.2" fill="#F8FAFC" />
+                  <polygon points="86,40 106,30 106,84 86,94" stroke="#334155" strokeWidth="1.2" fill="#F1F5F9" />
+                  <line x1="56" y1="40" x2="78" y2="50" stroke="#64748B" strokeWidth="1" />
+                  <line x1="56" y1="52" x2="78" y2="62" stroke="#64748B" strokeWidth="1" />
+                  <polygon points="102,64 138,82 138,104 102,86" stroke="#334155" strokeWidth="1.1" fill="#FFFFFF" />
+                  <polygon points="102,64 118,56 154,74 138,82" stroke="#334155" strokeWidth="1.1" fill="#F8FAFC" />
+                </svg>
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="font-poster uppercase text-[19px] sm:text-[18px] lg:text-[21px] font-bold text-[#0F172A] leading-tight">
+                  CUSTOM LARAVEL
+                </h3>
+                <p className="text-[13.5px] lg:text-[14.5px] text-[#475569] leading-relaxed">
+                  Scalable multi-vendor &amp; enterprise platforms
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-6 lg:p-8 flex flex-col justify-between gap-6">
+              <div
+                className="h-44 sm:h-48 lg:h-56 flex items-center justify-center"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, rgba(148,163,184,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.16) 1px, transparent 1px)',
+                  backgroundSize: '16px 16px',
+                }}
+              >
+                <svg viewBox="0 0 180 120" fill="none" className="w-full max-w-[210px] h-auto" aria-hidden="true">
+                  <polygon points="32,32 128,60 128,104 32,76" stroke="#334155" strokeWidth="1.2" fill="#FFFFFF" />
+                  <polygon points="32,32 52,20 148,48 128,60" stroke="#334155" strokeWidth="1.2" fill="#F8FAFC" />
+                  <polygon points="128,60 148,48 148,92 128,104" stroke="#334155" strokeWidth="1.2" fill="#F1F5F9" />
+                  <polygon points="44,46 82,57 82,81 44,70" stroke="#64748B" strokeWidth="1" fill="#F8FAFC" />
+                  <line x1="90" y1="60" x2="118" y2="68" stroke="#334155" strokeWidth="1" />
+                  <line x1="90" y1="69" x2="114" y2="76" stroke="#94A3B8" strokeWidth="1" />
+                </svg>
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="font-poster uppercase text-[19px] sm:text-[18px] lg:text-[21px] font-bold text-[#0F172A] leading-tight">
+                  CORPORATE BRAND
+                </h3>
+                <p className="text-[13.5px] lg:text-[14.5px] text-[#475569] leading-relaxed">
+                  Bespoke websites for manufacturers &amp; portfolios
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-6 lg:p-8 flex flex-col justify-between gap-6">
+              <div
+                className="h-44 sm:h-48 lg:h-56 flex items-center justify-center"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, rgba(148,163,184,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.16) 1px, transparent 1px)',
+                  backgroundSize: '16px 16px',
+                }}
+              >
+                <svg viewBox="0 0 180 120" fill="none" className="w-full max-w-[210px] h-auto" aria-hidden="true">
+                  <polygon points="26,42 94,20 94,76 26,98" stroke="#334155" strokeWidth="1.2" fill="#FFFFFF" />
+                  <polygon points="94,28 154,48 154,104 94,84" stroke="#334155" strokeWidth="1.2" fill="#F1F5F9" />
+                  <line x1="38" y1="54" x2="82" y2="40" stroke="#64748B" strokeWidth="1" />
+                  <line x1="38" y1="64" x2="72" y2="53" stroke="#94A3B8" strokeWidth="1" />
+                  <polygon points="104,48 142,61 142,87 104,74" stroke="#334155" strokeWidth="1" fill="#FFFFFF" />
+                </svg>
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="font-poster uppercase text-[19px] sm:text-[18px] lg:text-[21px] font-bold text-[#0F172A] leading-tight">
+                  GLOBAL UI/UX
+                </h3>
+                <p className="text-[13.5px] lg:text-[14.5px] text-[#475569] leading-relaxed">
+                  International Framer &amp; Webflow-grade engineering
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 3 Large Double-Bordered Framed Preview Thumbnails */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6 pt-2">
+            {miniPrevs.map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => openEditor(tpl.id)}
+                className="group border border-[#0F172A] p-2 sm:p-2.5 lg:p-3 bg-white cursor-pointer hover:border-[#1D56DB] transition-colors text-left"
+              >
+                <div className="aspect-[16/10] w-full overflow-hidden border border-[#94A3B8] bg-[#F8FAFC]">
+                  <img
+                    src={tpl.previewImage}
+                    alt={tpl.englishName}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-top block group-hover:scale-[1.03] transition-transform duration-200"
+                  />
+                </div>
+                <p className="mt-2.5 font-poster uppercase text-[13px] lg:text-[14px] font-bold text-[#0F172A] group-hover:text-[#1D56DB] transition-colors truncate">
+                  {tpl.englishName}
+                </p>
               </button>
-            </form>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* BAND 5: CLOSING CALL TO ACTION — Cohesive Royal Blue Blueprint Band */}
+      <section className="bg-[#1D56DB] text-white border-b border-[#0F172A] py-14 sm:py-20 lg:py-24">
+        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-8">
+          <div className="relative border border-white/35 px-6 sm:px-10 lg:px-14 py-10 sm:py-14">
+            {/* Corner + Registration Crop Marks */}
+            <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -top-[5.5px] -left-[5.5px] w-[11px] h-[11px] stroke-white/80" strokeWidth="1.2">
+              <line x1="5.5" y1="0" x2="5.5" y2="11" />
+              <line x1="0" y1="5.5" x2="11" y2="5.5" />
+            </svg>
+            <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -top-[5.5px] -right-[5.5px] w-[11px] h-[11px] stroke-white/80" strokeWidth="1.2">
+              <line x1="5.5" y1="0" x2="5.5" y2="11" />
+              <line x1="0" y1="5.5" x2="11" y2="5.5" />
+            </svg>
+            <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -bottom-[5.5px] -left-[5.5px] w-[11px] h-[11px] stroke-white/80" strokeWidth="1.2">
+              <line x1="5.5" y1="0" x2="5.5" y2="11" />
+              <line x1="0" y1="5.5" x2="11" y2="5.5" />
+            </svg>
+            <svg viewBox="0 0 11 11" aria-hidden="true" className="pointer-events-none absolute -bottom-[5.5px] -right-[5.5px] w-[11px] h-[11px] stroke-white/80" strokeWidth="1.2">
+              <line x1="5.5" y1="0" x2="5.5" y2="11" />
+              <line x1="0" y1="5.5" x2="11" y2="5.5" />
+            </svg>
+
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 lg:gap-12">
+              <div className="space-y-4 max-w-[54ch]">
+                <p className="font-mono text-[11px] font-bold tracking-[0.08em] text-white/85">
+                  05. {lang === 'BN' ? 'কোড কারিগর স্টুডিও' : 'Code Karigor Studio'}
+                </p>
+                <h2
+                  className="font-bold text-[clamp(1.95rem,4.4vw,3.15rem)] leading-[1.1] tracking-[-0.015em] text-white"
+                  style={{ textWrap: 'balance' }}
+                >
+                  {lang === 'BN'
+                    ? 'আপনার প্রোডাক্টের পেজ আজই লাইভ করুন।'
+                    : 'Launch your product landing page today.'}
+                </h2>
+                <p className="text-[14.5px] sm:text-[16px] leading-[1.6] text-white/90">
+                  {lang === 'BN'
+                    ? '১০টি সহজ তথ্য দিয়ে অটো ল্যান্ডিং পেজ তৈরি করুন, অথবা ভিজ্যুয়াল এডিটরে নিজেই পছন্দমতো ডিজাইন করুন।'
+                    : 'Generate a conversion-ready landing page from 10 fields, or customize every detail in the visual editor.'}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={onOpenConsultation}
+                  className="h-12 px-7 bg-white hover:bg-[#0F172A] text-[#0F172A] hover:text-white text-[14px] font-bold rounded-[2px] border border-white hover:border-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {lang === 'BN' ? 'ফ্রি পেজ তৈরি করুন →' : 'Create Free Page →'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (onOpenVisualEditor ? onOpenVisualEditor() : openEditor())}
+                  className="h-12 px-7 bg-transparent hover:bg-white/15 text-white border border-white text-[14px] font-bold rounded-[2px] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {lang === 'BN' ? 'ভিজ্যুয়াল এডিটর' : 'Visual Editor'}
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-8 pt-5 border-t border-white/25 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] sm:text-[13px] font-medium text-white/90">
+              <span>{lang === 'BN' ? '৮টি রেডি টেমপ্লেট' : '8 Ready Templates'}</span>
+              <span aria-hidden="true" className="text-white/50">·</span>
+              <span>{lang === 'BN' ? 'ফর্ম ও ভিজ্যুয়াল এডিটর' : 'Form & Visual Editor'}</span>
+              <span aria-hidden="true" className="text-white/50">·</span>
+              <span>{lang === 'BN' ? 'একক HTML এক্সপোর্ট' : 'Single HTML Export'}</span>
+            </div>
           </div>
         </div>
       </section>
