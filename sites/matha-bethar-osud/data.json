@@ -1,0 +1,39 @@
+{
+  "templateId": "template-7",
+  "productTitle": "Matha bethar osud",
+  "productCategory": "স্বাস্থ্য ও ওষুধ",
+  "brandName": "বনফুল অর্গানিক",
+  "heroBadgeTag": "১০০% কার্যকরী ঘরোয়া সমাধান",
+  "unitLabel": "বোতল",
+  "regularPrice": 500,
+  "offerPrice": 380,
+  "applyOffer": true,
+  "packageSummaryText": "১ বোতল খাঁটি ও কার্যকরী মাথাব্যথার ওষুধ",
+  "ctaButtonText": "অর্ডার করুন",
+  "benefitsHeading": "কেন এটি ব্যবহার করবেন?",
+  "benefitsIntroText": "আমাদের এই কার্যকরী ওষুধটি মাথা ব্যথা থেকে দ্রুত ও দীর্ঘস্থায়ী স্বস্তি দিতে সাহায্য করে। এটি সম্পূর্ণ নিরাপদ এবং পার্শ্বপ্রতিক্রিয়াহীনভাবে আপনার শারীরিক অস্বস্তি দূর করে কর্মক্ষমতা ফিরিয়ে আনে।",
+  "keyBenefits": "• দ্রুত কাজ: সেবনের অল্প সময়ের মধ্যেই মাথা ব্যথা কমায়।\n• নিরাপদ উপাদান: কোনো ক্ষতিকর রাসায়নিক ছাড়া প্রস্তুত।\n• দীর্ঘস্থায়ী আরাম: একবার খেলে অনেকক্ষণ সতেজ ও চাঙ্গা রাখে।\n• সহজ ব্যবহার: যেকোনো সময় সহজে খাওয়া যায়।",
+  "whyChooseHeading": "কেন আমাদের ওপর ভরসা রাখবেন?",
+  "whyChoosePoints": "• ১০০% খাঁটি ও জেনুইন ওষুধের নিশ্চয়তা\n• সারাদেশে ক্যাশ অন ডেলিভারি সুবিধা\n• দ্রুততম সময়ে হোম ডেলিভারি\n• সহজ রিটার্ন পলিসি",
+  "checkoutHeading": "অর্ডার কনফার্ম করতে তথ্য দিন",
+  "insideDhakaCharge": 80,
+  "outsideDhakaCharge": 130,
+  "countdownDays": 0,
+  "countdownHours": 11,
+  "whatsappNumber": "01925102293",
+  "customSlug": "matha-bethar-osud",
+  "paymentMethods": {
+    "bkash": true,
+    "nagad": true,
+    "cod": true
+  },
+  "sections": {
+    "showReviews": false,
+    "showPackages": false,
+    "showCheckout": true
+  },
+  "productImages": [
+    "https://pixabay.com/get/ge713159a99d2da48e3a34096c15129168f6f20070cab247f03a5181fc1cd1f6619eaa70f3366b4d7f712876f3e7e9e2a15ff53cb2a0258805481158e541980d6_1280.jpg",
+    "https://pixabay.com/get/g7ee811b5682035109d564fc80a8f063d0aa6326777ce08fed84d382cc45b0059a77c34e727b28f9dbc14e065be395ca497108842a0b67a514f4540f2ae91707b_1280.jpg"
+  ]
+}
