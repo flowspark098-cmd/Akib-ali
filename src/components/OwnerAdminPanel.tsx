@@ -27,14 +27,18 @@ import {
   Copy,
 } from 'lucide-react';
 import {
-  GeneratedEcommerceLandingPage,
   LandingPageData,
+  SavedLandingPageRecord,
 } from './GeneratedEcommerceLandingPage';
+import { EditableTemplateCanvas } from './EditableTemplateCanvas';
 import { LandingTemplateId, getTemplateMeta } from '../data/landingTemplates';
 import type { LivePublishRequest } from './LandingPageAdminPanel';
 import type { LiveChatThread } from './LiveChatPage';
 import { PlanUpgradeRequest } from '../utils/subscriptionState';
-import { downloadSingleHtmlFile } from '../utils/exportLandingPageHtml';
+import {
+  downloadSingleHtmlFile,
+  generateFullLandingPageHtml,
+} from '../utils/exportLandingPageHtml';
 import {
   FormField,
   FormSectionHeader,
@@ -415,9 +419,70 @@ export const OwnerAdminPanel: React.FC<OwnerAdminPanelProps> = ({
     }
   };
 
+  const resolveRequestPageData = useCallback(
+    (reqItem: LivePublishRequest): LandingPageData | undefined => {
+      if (reqItem.pageData && reqItem.pageData.productTitle) {
+        return reqItem.pageData;
+      }
+
+      const normSlug = (reqItem.customSlug || '').trim().toLowerCase();
+      const normTitle = (reqItem.productTitle || '').trim().toLowerCase();
+
+      try {
+        const rawSaved = localStorage.getItem('ck_saved_landing_pages_v1');
+        if (rawSaved) {
+          const parsed = JSON.parse(rawSaved) as SavedLandingPageRecord[];
+          if (Array.isArray(parsed)) {
+            const matchSaved = parsed.find((item) => {
+              const d = item?.data;
+              if (!d) return false;
+              const s = (d.customSlug || '').trim().toLowerCase();
+              const t = (d.productTitle || '').trim().toLowerCase();
+              return (normSlug && s === normSlug) || (normTitle && t === normTitle);
+            });
+            if (matchSaved?.data) return matchSaved.data;
+          }
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+
+      try {
+        const rawActive = localStorage.getItem('ck_landing_builder_clean_v1');
+        if (rawActive) {
+          const active = JSON.parse(rawActive) as LandingPageData;
+          const s = (active.customSlug || '').trim().toLowerCase();
+          const t = (active.productTitle || '').trim().toLowerCase();
+          if ((normSlug && s === normSlug) || (normTitle && t === normTitle)) {
+            return active;
+          }
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+
+      const matchedPage = createdPages.find((p) => {
+        const s = (p.customSlug || '').trim().toLowerCase();
+        const t = (p.productTitle || '').trim().toLowerCase();
+        return Boolean(p.pageData) && ((normSlug && s === normSlug) || (normTitle && t === normTitle));
+      });
+      if (matchedPage?.pageData) {
+        return matchedPage.pageData;
+      }
+
+      return reqItem.pageData;
+    },
+    [createdPages]
+  );
+
   const handlePushGitHub = async (reqItem: LivePublishRequest) => {
     setPushingId(reqItem.id);
     try {
+      const effectivePageData = resolveRequestPageData(reqItem);
+      const htmlToSend = effectivePageData
+        ? generateFullLandingPageHtml(effectivePageData)
+        : reqItem.htmlContent;
+
       const resp = await fetch('/api/github/push-landing', {
         method: 'POST',
         headers: {
@@ -428,12 +493,13 @@ export const OwnerAdminPanel: React.FC<OwnerAdminPanelProps> = ({
           slug: reqItem.customSlug,
           productTitle: reqItem.productTitle,
           clientName: reqItem.clientName,
-          htmlContent: reqItem.htmlContent,
-          pageData: reqItem.pageData,
+          htmlContent: htmlToSend,
+          pageData: effectivePageData,
         }),
       });
       const payload = (await resp.json()) as {
         success?: boolean;
+        hasPageData?: boolean;
         error?: string;
         fileUrl?: string;
         liveUrl?: string;
@@ -452,10 +518,61 @@ export const OwnerAdminPanel: React.FC<OwnerAdminPanelProps> = ({
                 githubUrl: payload.fileUrl,
                 liveUrl: payload.liveUrl,
                 filePath: payload.filePath,
+                ...(effectivePageData ? { pageData: effectivePageData } : {}),
               }
             : item
         )
       );
+      showNotice(
+        payload.hasPageData === false ? 'err' : 'ok',
+        payload.liveUrl
+          ? payload.hasPageData === false
+            ? 'পুরোনো HTML পুশ হয়েছে (ডিজাইন ডাটা পাওয়া যায়নি) — তৈরি পেজ থেকে লাইভ পুশ দিন।'
+            : `হুবহু ডিজাইনসহ লাইভ হয়েছে! লিংক: ${payload.liveUrl}`
+          : `GitHub-এ পুশ সম্পন্ন (${payload.filePath})`
+      );
+    } catch {
+      showNotice('err', 'সার্ভারের সাথে সংযোগ হয়নি');
+    } finally {
+      setPushingId(null);
+    }
+  };
+
+  const handlePushCreatedPageGitHub = async (p: CreatedPageRecord) => {
+    setPushingId(p.id);
+    try {
+      const dataToPush = buildPreviewData(p);
+      const slug =
+        (dataToPush.customSlug || p.customSlug || p.productTitle || 'landing-page')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') || `site-${Date.now()}`;
+      const htmlContent = generateFullLandingPageHtml(dataToPush);
+
+      const resp = await fetch('/api/github/push-landing', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders(),
+        },
+        body: JSON.stringify({
+          slug,
+          productTitle: dataToPush.productTitle,
+          clientName: p.creatorName,
+          htmlContent,
+          pageData: dataToPush,
+        }),
+      });
+      const payload = (await resp.json()) as {
+        success?: boolean;
+        error?: string;
+        liveUrl?: string;
+        filePath?: string;
+      };
+      if (!resp.ok || !payload.success) {
+        showNotice('err', payload.error || 'GitHub-এ পুশ করা যায়নি');
+        return;
+      }
       showNotice(
         'ok',
         payload.liveUrl
@@ -1307,10 +1424,24 @@ export const OwnerAdminPanel: React.FC<OwnerAdminPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => setPreviewPage(p)}
-                              className="flex-1 min-w-[120px] min-h-[40px] px-3 border border-[#111827] rounded-[2px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                              className="flex-1 min-w-[110px] min-h-[40px] px-3 border border-[#111827] rounded-[2px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>সাইট দেখুন</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={pushingId === p.id}
+                              onClick={() => handlePushCreatedPageGitHub(p)}
+                              className="min-h-[40px] px-3 border border-[#111827] rounded-[2px] bg-[#111827] hover:bg-[#1F2937] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                            >
+                              {pushingId === p.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <GitBranch className="w-3.5 h-3.5" />
+                              )}
+                              <span>লাইভ পুশ</span>
                             </button>
 
                             <button
@@ -1572,10 +1703,9 @@ export const OwnerAdminPanel: React.FC<OwnerAdminPanelProps> = ({
             </button>
           </header>
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-[#F8FAFC]">
-            <GeneratedEcommerceLandingPage
+            <EditableTemplateCanvas
               data={buildPreviewData(previewPage)}
-              onBackToEditor={() => setPreviewPage(null)}
-              onOpenAdminPanel={() => setPreviewPage(null)}
+              isEditing={false}
             />
           </div>
         </div>

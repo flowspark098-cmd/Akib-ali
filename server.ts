@@ -834,6 +834,7 @@ export function createApiApp() {
       try {
         const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/contents/sites/${encodeURIComponent(safeSlug)}/${fileName}?ref=${encodeURIComponent(ghBranch)}`;
         const resp = await fetch(apiUrl, {
+          cache: 'no-store',
           headers: {
             Authorization: `Bearer ${token}`,
             Accept: 'application/vnd.github.raw+json',
@@ -850,8 +851,9 @@ export function createApiApp() {
     }
 
     try {
-      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/${encodeURIComponent(ghBranch)}/sites/${encodeURIComponent(safeSlug)}/${fileName}`;
+      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/${encodeURIComponent(ghBranch)}/sites/${encodeURIComponent(safeSlug)}/${fileName}?t=${Date.now()}`;
       const resp = await fetch(rawUrl, {
+        cache: 'no-store',
         headers: { 'User-Agent': 'CodeKarigor-Publish-Bot' },
       });
       if (resp.ok) {
@@ -988,6 +990,7 @@ export function createApiApp() {
           : 'https';
       try {
         const resp = await fetch(`${proto}://${host.trim()}/index.html`, {
+          cache: 'no-store',
           headers: { 'User-Agent': 'CodeKarigor-Publish-Bot' },
         });
         if (resp.ok) {
@@ -1040,7 +1043,7 @@ export function createApiApp() {
       const shell = await loadProductionSpaShell(req);
       if (shell) {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         return res.status(200).send(injectPublishedDataIntoShell(shell, pageData));
       }
     }
@@ -1048,7 +1051,7 @@ export function createApiApp() {
     const html = await fetchPublishedSiteHtml(rawSlug);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     if (html) {
-      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       return res.status(200).send(html);
     }
     return res.status(404).send(renderSiteNotFoundHtml(rawSlug));
@@ -1135,6 +1138,7 @@ export function createApiApp() {
         const targetApi = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${targetPath}`;
         let existingSha: string | undefined;
         const getResp = await fetch(`${targetApi}?ref=${encodeURIComponent(branch)}`, {
+          cache: 'no-store',
           headers: ghHeaders,
         });
         if (getResp.ok) {
@@ -1169,17 +1173,24 @@ export function createApiApp() {
         });
       }
 
+      let savedDataJson = false;
       if (hasValidPageData) {
-        await upsertGitHubFile(
-          `sites/${safeSlug}/data.json`,
-          JSON.stringify(pageData, null, 2)
-        ).catch(() => {});
+        try {
+          const dataRes = await upsertGitHubFile(
+            `sites/${safeSlug}/data.json`,
+            JSON.stringify(pageData, null, 2)
+          );
+          savedDataJson = dataRes.putResp.ok;
+        } catch (err) {
+          console.error('Failed to upsert data.json:', err);
+        }
       }
 
       const liveUrl = `${vercelBaseUrl}/${safeSlug}/`;
 
       return res.json({
         success: true,
+        hasPageData: hasValidPageData && savedDataJson,
         filePath,
         fileUrl: putJson.content?.html_url || `https://github.com/${owner}/${repo}/blob/${branch}/${filePath}`,
         liveUrl,
