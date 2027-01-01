@@ -36,9 +36,9 @@ function OrangeOrderBtn({
     <button
       type="button"
       onClick={onClick}
-      className={`${
+      className={`font-headline ${
         fullWidth ? 'w-full' : 'px-8'
-      } bg-[#ff5a00] hover:bg-[#e64f00] active:scale-[0.99] text-white font-bold text-sm sm:text-[15px] py-2.5 rounded-[3px] shadow-xs transition-all cursor-pointer min-h-[42px] whitespace-nowrap`}
+      } bg-[#ff5a00] hover:bg-[#e64f00] active:scale-[0.99] text-white font-bold text-sm sm:text-[15px] py-2.5 rounded-none shadow-xs transition-all cursor-pointer min-h-[42px] whitespace-nowrap`}
     >
       {label}
     </button>

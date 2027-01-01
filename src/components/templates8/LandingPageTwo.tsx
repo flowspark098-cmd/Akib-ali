@@ -80,7 +80,7 @@ export default function LandingPageTwo({ data, onPlaceOrder }: DynamicTemplatePr
     <button
       type="button"
       onClick={scrollToOrderForm}
-      className="bg-[#e60012] hover:bg-[#c80010] active:scale-[0.98] text-white font-bold text-sm sm:text-base px-8 py-2.5 rounded-[3px] shadow-xs transition-all cursor-pointer whitespace-nowrap min-h-[42px]"
+      className="font-headline bg-[#e60012] hover:bg-[#c80010] active:scale-[0.98] text-white font-bold text-sm sm:text-base px-8 py-2.5 rounded-none shadow-xs transition-all cursor-pointer whitespace-nowrap min-h-[42px]"
     >
       {c.ctaText}
     </button>

@@ -58,7 +58,7 @@ export default function LandingPageThree({ data, onPlaceOrder }: DynamicTemplate
     <button
       type="button"
       onClick={scrollToOrderForm}
-      className="bg-[#ff5a10] hover:bg-[#e64d09] active:scale-[0.98] text-white font-bold text-sm sm:text-[15px] px-8 py-2.5 rounded-full shadow-xs transition-all cursor-pointer whitespace-nowrap min-h-[42px]"
+      className="font-headline bg-[#ff5a10] hover:bg-[#e64d09] active:scale-[0.98] text-white font-bold text-sm sm:text-[15px] px-8 py-2.5 rounded-none shadow-xs transition-all cursor-pointer whitespace-nowrap min-h-[42px]"
     >
       {c.ctaText}
     </button>
@@ -189,7 +189,7 @@ export default function LandingPageThree({ data, onPlaceOrder }: DynamicTemplate
             <button
               type="button"
               onClick={scrollToOrderForm}
-              className="mt-6 border border-white/90 text-white hover:bg-white hover:text-[#ff5a10] font-bold text-xs sm:text-sm px-6 py-2 rounded-full transition-colors cursor-pointer min-h-[38px]"
+              className="font-headline mt-6 border border-white/90 text-white hover:bg-white hover:text-[#ff5a10] font-bold text-xs sm:text-sm px-6 py-2 rounded-none transition-colors cursor-pointer min-h-[38px]"
             >
               {c.ctaText}
             </button>

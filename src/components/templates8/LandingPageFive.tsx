@@ -23,7 +23,7 @@ function CoralButton({ label, onClick }: { label: string; onClick: () => void })
     <button
       type="button"
       onClick={onClick}
-      className="bg-[#f15a4a] hover:bg-[#dc4838] active:scale-[0.98] text-white font-bold text-sm sm:text-[15px] px-7 py-2.5 rounded-[3px] shadow-sm inline-flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[42px] whitespace-nowrap"
+      className="font-headline bg-[#f15a4a] hover:bg-[#dc4838] active:scale-[0.98] text-white font-bold text-sm sm:text-[15px] px-7 py-2.5 rounded-none shadow-sm inline-flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[42px] whitespace-nowrap"
     >
       <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
       <span>{label}</span>

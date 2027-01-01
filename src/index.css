@@ -52,6 +52,52 @@
   --font-serif: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
   --font-condensed: "Archivo", "Hind Siliguri", ui-sans-serif, sans-serif;
   --font-mono: "Azeret Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-headline: "Anek Bangla", "Plus Jakarta Sans", "Hind Siliguri", system-ui, sans-serif;
+  --font-logo: "Plus Jakarta Sans", "Anek Bangla", "Hind Siliguri", system-ui, sans-serif;
+  --font-bn: "Hind Siliguri", "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-hind: "Hind Siliguri", "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-bengali: "Hind Siliguri", system-ui, -apple-system, sans-serif;
+}
+
+.font-headline {
+  font-family: var(--font-headline);
+  font-optical-sizing: auto;
+}
+
+.font-logo {
+  font-family: var(--font-logo);
+}
+
+.font-bn {
+  font-family: var(--font-bn);
+}
+
+.font-hind {
+  font-family: var(--font-hind);
+}
+
+.font-bengali {
+  font-family: var(--font-bengali);
+}
+
+.ck-landing-template {
+  font-family: var(--font-bengali);
+}
+
+.ck-landing-template h1,
+.ck-landing-template h2 {
+  font-family: var(--font-headline);
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+}
+
+.ck-landing-template button[type="submit"] {
+  font-family: var(--font-headline);
+  letter-spacing: 0.01em;
+}
+
+.ck-landing-template .tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .font-heavy {

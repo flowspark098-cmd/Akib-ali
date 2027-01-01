@@ -88,7 +88,7 @@ export default function LandingPageEight({ data, onPlaceOrder }: DynamicTemplate
           <button
             type="button"
             onClick={scrollToOrderForm}
-            className="bg-[#e11d2e] hover:bg-[#c81827] text-white text-[11px] sm:text-xs font-bold px-3.5 py-1.5 rounded-[3px] cursor-pointer whitespace-nowrap"
+            className="font-headline bg-[#e11d2e] hover:bg-[#c81827] text-white text-[11px] sm:text-xs font-bold px-3.5 py-1.5 rounded-none cursor-pointer whitespace-nowrap"
           >
             {c.ctaText} +
           </button>
@@ -167,7 +167,7 @@ export default function LandingPageEight({ data, onPlaceOrder }: DynamicTemplate
           <button
             type="button"
             onClick={scrollToOrderForm}
-            className="mt-7 bg-[#007a36] hover:bg-[#00662c] border-2 border-white text-white font-bold text-base px-10 py-2.5 rounded-[4px] shadow-md transition-all cursor-pointer min-h-[44px]"
+            className="font-headline mt-7 bg-[#007a36] hover:bg-[#00662c] border-2 border-white text-white font-bold text-base px-10 py-2.5 rounded-none shadow-md transition-all cursor-pointer min-h-[44px]"
           >
             {c.ctaText}
           </button>
@@ -231,7 +231,7 @@ export default function LandingPageEight({ data, onPlaceOrder }: DynamicTemplate
               <button
                 type="button"
                 onClick={scrollToOrderForm}
-                className="bg-[#009944] hover:bg-[#007a36] text-white font-bold text-sm sm:text-base px-12 py-2.5 rounded-[4px] shadow-xs transition-all cursor-pointer min-h-[42px]"
+                className="font-headline bg-[#009944] hover:bg-[#007a36] text-white font-bold text-sm sm:text-base px-12 py-2.5 rounded-none shadow-xs transition-all cursor-pointer min-h-[42px]"
               >
                 {c.ctaText}
               </button>

@@ -280,3 +280,97 @@ export function buildOrderRecord(input: {
     notes: input.notes,
   };
 }
+
+export interface NewTemplateOverrides {
+  hotline: string;
+  telHref: string;
+  productName: string;
+  customTitle: string | null;
+  price: number;
+  hasCustomPrice: boolean;
+  heroImage: string;
+  secondaryImage: string;
+  tertiaryImage: string;
+  headerTitle: string;
+  packages?: Array<{
+    id: string;
+    label: string;
+    price: number;
+    regularPrice?: number;
+    badge?: string;
+  }>;
+}
+
+export function resolveNewTemplateOverrides(
+  data: LandingPageData | undefined,
+  defaults: {
+    productName: string;
+    price: number;
+    headerTitle: string;
+    heroImage: string;
+    secondaryImage?: string;
+    tertiaryImage?: string;
+    packages?: Array<{
+      id: string;
+      label: string;
+      price: number;
+      regularPrice?: number;
+      badge?: string;
+    }>;
+  }
+): NewTemplateOverrides {
+  const rawPhone = (data?.whatsappNumber || '').trim();
+  const hotline = rawPhone || '01804983626';
+  const cleanDigits = hotline.replace(/[^\d+]/g, '') || '01804983626';
+
+  const rawTitle = (data?.productTitle || '').trim();
+  const customTitle = rawTitle && rawTitle !== 'আপনার পণ্য' ? rawTitle : null;
+
+  const hasCustomPrice = Boolean(
+    data &&
+      ((data.applyOffer !== false && Number(data.offerPrice) > 0) ||
+        (data.applyOffer === false && Number(data.regularPrice) > 0))
+  );
+  const price = hasCustomPrice
+    ? Math.max(
+        1,
+        data?.applyOffer !== false
+          ? Number(data?.offerPrice) || defaults.price
+          : Number(data?.regularPrice) || defaults.price
+      )
+    : defaults.price;
+
+  const imgs = Array.isArray(data?.productImages)
+    ? data.productImages.filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+    : [];
+
+  const validCustomPkgs = Array.isArray(data?.customPackages)
+    ? data.customPackages.filter((p) => p && typeof p.name === 'string' && p.name.trim().length > 0)
+    : [];
+
+  const mappedPkgs =
+    validCustomPkgs.length > 0
+      ? validCustomPkgs.map((p, idx) => ({
+          id: `custom-pkg-${idx + 1}`,
+          label: p.name.trim(),
+          price: Math.max(1, Number(p.price) || price),
+          regularPrice: p.oldPrice && Number(p.oldPrice) > 0 ? Number(p.oldPrice) : undefined,
+          badge: p.tag?.trim() || undefined,
+        }))
+      : defaults.packages;
+
+  return {
+    hotline,
+    telHref: `tel:${cleanDigits}`,
+    productName: customTitle || defaults.productName,
+    customTitle,
+    price,
+    hasCustomPrice,
+    heroImage: imgs[0] || defaults.heroImage,
+    secondaryImage: imgs[1] || defaults.secondaryImage || imgs[0] || defaults.heroImage,
+    tertiaryImage: imgs[2] || defaults.tertiaryImage || imgs[1] || defaults.heroImage,
+    headerTitle: (data?.checkoutHeading || '').trim() || defaults.headerTitle,
+    packages: mappedPkgs,
+  };
+}
+

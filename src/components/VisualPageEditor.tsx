@@ -28,6 +28,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import {
+  GeneratedEcommerceLandingPage,
   InlineElementOverride,
   LandingPageData,
 } from './GeneratedEcommerceLandingPage';
@@ -110,6 +111,31 @@ function compressImageToDataUrl(file: File): Promise<string> {
   });
 }
 
+const toBnNum = (val: number | string) =>
+  String(val).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+
+function buildTemplatePreviewData(tplId: LandingTemplateId): LandingPageData {
+  const meta = getTemplateMeta(tplId);
+  const tplNum = parseInt(tplId.replace('template-', ''), 10) || 1;
+  const isBuiltInTemplate = tplNum >= 9;
+  const sample = meta.defaultSample;
+
+  return {
+    templateId: tplId,
+    productTitle: isBuiltInTemplate ? 'আপনার পণ্য' : sample?.productTitle || meta.name,
+    productCategory: sample?.category || 'অনলাইন স্টোর',
+    brandName: isBuiltInTemplate ? '' : 'OFFICIAL BD STORE',
+    heroBadgeTag: isBuiltInTemplate ? '' : sample?.category || '১০০% অরিজিনাল পণ্য',
+    unitLabel: sample?.unitLabel || 'পিস',
+    regularPrice: isBuiltInTemplate ? 0 : sample?.regularPrice || 1200,
+    offerPrice: isBuiltInTemplate ? 0 : sample?.offerPrice || 960,
+    applyOffer: !isBuiltInTemplate,
+    whatsappNumber: '01804983626',
+    productImages: [],
+    customPackages: [],
+  };
+}
+
 function buildStarterDataForTemplate(
   templateId: LandingTemplateId,
   existing?: LandingPageData
@@ -184,6 +210,8 @@ export const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
   const [aiImgLoading, setAiImgLoading] = useState(false);
   const [aiImgError, setAiImgError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [previewModalTemplate, setPreviewModalTemplate] = useState<LandingTemplateId | null>(null);
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const textInputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -202,6 +230,7 @@ export const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
     setActiveTab('edit');
     setMobileSheetOpen(false);
     setSaveFeedback(false);
+    setPreviewModalTemplate(null);
   }, [isOpen, preselectedTemplateId, initialData, isEditingExisting]);
 
   useEffect(() => {
@@ -396,39 +425,55 @@ export const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             {LANDING_TEMPLATES.map((tpl, idx) => {
               const isSelected = tpl.id === activeTemplateId;
+              const bnIndex = toBnNum(String(idx + 1).padStart(2, '0'));
               return (
-                <button
+                <div
                   key={tpl.id}
-                  type="button"
                   onClick={() => handleSelectTemplate(tpl.id)}
-                  className={`group text-left bg-white rounded-[3px] overflow-hidden border transition-colors cursor-pointer ${
+                  className={`group text-left bg-white rounded-[2px] overflow-hidden border-[1.5px] transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-[#2563EB] ring-1 ring-[#2563EB]'
-                      : 'border-[#CBD5E1] hover:border-[#2563EB]'
+                      ? 'border-[#1D56DB] ring-1 ring-[#1D56DB]/30'
+                      : 'border-[#0F172A] hover:border-[#1D56DB]'
                   }`}
                 >
-                  <div className="relative aspect-[4/3] bg-[#F1F5F9] overflow-hidden">
+                  <div className="relative aspect-[2/3] bg-[#F1F5F9] overflow-hidden">
                     <img
                       src={tpl.previewImage}
-                      alt={tpl.englishName}
+                      alt={tpl.name}
+                      loading="lazy"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-top block group-hover:scale-[1.03] transition-transform duration-200"
                     />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPreviewModalTemplate(tpl.id);
+                      }}
+                      className="absolute top-1 right-1 w-6 h-6 bg-white/95 hover:bg-[#0F172A] text-[#0F172A] hover:text-white border border-[#0F172A] inline-flex items-center justify-center rounded-[2px] shadow-sm cursor-pointer transition-colors"
+                      title="পুরো সাইট দেখুন"
+                      aria-label={`${tpl.name} পুরো সাইট দেখুন`}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
                     {isSelected && (
-                      <span className="absolute top-1.5 right-1.5 w-5 h-5 bg-[#2563EB] text-white rounded-[2px] flex items-center justify-center">
-                        <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                      <span className="absolute top-1 left-1 w-5 h-5 bg-[#1D56DB] text-white rounded-[2px] flex items-center justify-center">
+                        <Check className="w-3 h-3" strokeWidth={2.5} />
                       </span>
                     )}
                   </div>
-                  <div className="p-2">
+                  <div className="px-1.5 py-1.5 flex items-center gap-1 min-w-0">
+                    <span className="font-mono text-[10px] font-black text-[#1D56DB] shrink-0">
+                      {bnIndex}
+                    </span>
                     <p className="text-[11px] font-bold text-[#0F172A] truncate">
-                      {idx + 1}. {tpl.englishName}
+                      {tpl.name}
                     </p>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -1191,89 +1236,176 @@ export const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
     );
   };
 
-  if (!hasPickedTemplate) {
+  const renderLivePreviewModal = () => {
+    if (!previewModalTemplate) return null;
     return (
       <div
-        className="fixed inset-0 z-[80] bg-[#F8FAFC] text-[#0F172A] flex flex-col font-sans"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(15,23,42,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(15,23,42,0.035) 1px, transparent 1px)',
-          backgroundSize: '32px 32px',
-        }}
+        onClick={() => setPreviewModalTemplate(null)}
+        className="fixed inset-0 z-[95] bg-black/70 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-4"
       >
-        <header className="h-16 shrink-0 bg-white border-b border-[#0F172A] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="bg-white border border-[#0F172A] text-[#0F172A] rounded-[2px] w-full max-w-5xl h-[94vh] flex flex-col overflow-hidden shadow-2xl"
+        >
+          <div className="px-3 sm:px-4 py-2.5 bg-[#F8FAFC] border-b border-[#0F172A] flex items-center justify-between gap-2">
+            <div className="min-w-0 flex items-center gap-2">
+              <Eye className="w-4 h-4 text-[#1D56DB] shrink-0" />
+              <h3 className="font-extrabold text-xs sm:text-sm text-[#0F172A] truncate">
+                {getTemplateMeta(previewModalTemplate).name}
+              </h3>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="hidden sm:flex items-center border border-[#0F172A] bg-white rounded-[2px] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewDevice('desktop')}
+                  className={`p-1.5 rounded-[1px] cursor-pointer ${
+                    previewDevice === 'desktop'
+                      ? 'bg-[#1D56DB] text-white'
+                      : 'text-[#64748B] hover:text-[#0F172A]'
+                  }`}
+                  title="Desktop"
+                >
+                  <Monitor className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDevice('mobile')}
+                  className={`p-1.5 rounded-[1px] cursor-pointer ${
+                    previewDevice === 'mobile'
+                      ? 'bg-[#1D56DB] text-white'
+                      : 'text-[#64748B] hover:text-[#0F172A]'
+                  }`}
+                  title="Mobile"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const picked = previewModalTemplate;
+                  setPreviewModalTemplate(null);
+                  handleSelectTemplate(picked);
+                }}
+                className="h-8 bg-[#1D56DB] hover:bg-[#0F172A] text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3.5 rounded-[2px] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                এই ডিজাইন নিন →
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewModalTemplate(null)}
+                className="w-8 h-8 border border-[#0F172A] bg-white hover:bg-[#0F172A] hover:text-white rounded-[2px] text-[#0F172A] flex items-center justify-center cursor-pointer transition-colors"
+                aria-label="প্রিভিউ বন্ধ করুন"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            className={`flex-1 overflow-y-auto overflow-x-hidden ${
+              previewDevice === 'mobile' ? 'bg-[#E2E8F0] py-4 px-2' : 'bg-white'
+            }`}
+          >
+            <div
+              className={
+                previewDevice === 'mobile'
+                  ? 'max-w-[390px] mx-auto bg-white rounded-[28px] border-4 border-[#0F172A] overflow-hidden shadow-xl'
+                  : 'w-full'
+              }
+            >
+              <GeneratedEcommerceLandingPage
+                data={buildTemplatePreviewData(previewModalTemplate)}
+                isMobilePreview={previewDevice === 'mobile'}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  if (!hasPickedTemplate) {
+    return (
+      <div className="fixed inset-0 z-[80] bg-white text-[#0F172A] flex flex-col font-sans">
+        <header className="w-full bg-white border-b border-[#0F172A] shrink-0">
+          <div className="w-full max-w-[840px] mx-auto px-3 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={onClose}
-              aria-label="ফিরে যান"
-              className="w-9 h-9 rounded-[2px] border border-[#0F172A] bg-white hover:bg-[#0F172A] text-[#0F172A] hover:text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-bold text-[#0F172A] hover:text-[#1D56DB] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>হোম</span>
             </button>
-            <div className="min-w-0">
-              <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#1D56DB] block leading-none mb-0.5">
-                VISUAL STUDIO
-              </span>
-              <h1 className="text-sm sm:text-base font-bold text-[#0F172A] truncate leading-tight">
-                আগে একটি টেমপ্লেট বেছে নিন
-              </h1>
-            </div>
+
+            <span className="font-mono text-[11px] font-bold tracking-[0.08em] text-[#64748B] whitespace-nowrap">
+              {toBnNum(LANDING_TEMPLATES.length)}টি টেমপ্লেট
+            </span>
           </div>
-          <span className="font-mono text-[11px] font-bold text-[#0F172A] border border-[#0F172A] bg-white px-2.5 py-1 rounded-[2px] tabular-nums whitespace-nowrap shrink-0">
-            {LANDING_TEMPLATES.length} TEMPLATES
-          </span>
         </header>
 
-        <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12">
-          <div className="max-w-[1280px] mx-auto space-y-8">
-            <div className="space-y-1.5">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#1D56DB] block">
-                01 / SELECT BLUEPRINT
-              </span>
-              <h2 className="font-poster uppercase text-2xl sm:text-4xl font-bold tracking-[-0.01em] text-[#0F172A]">
-                কোন ডিজাইনটি দিয়ে শুরু করতে চান?
-              </h2>
-              <p className="text-sm text-[#475569]">
-                পছন্দের যেকোনো একটি টেমপ্লেটে ট্যাপ করুন — তারপর সরাসরি লেখা, ছবি ও দাম পরিবর্তন করতে পারবেন।
+        <main className="flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="w-full max-w-[840px] mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-4 sm:space-y-6 pb-10">
+            <div className="text-center space-y-1">
+              <h1 className="text-[20px] sm:text-[26px] font-black text-[#0F172A] tracking-tight leading-tight">
+                টেমপ্লেট নির্বাচন করুন
+              </h1>
+              <p className="text-[12px] sm:text-[13.5px] font-medium text-[#475569]">
+                ডিজাইনে ট্যাপ করে এডিট শুরু করুন, অথবা চোখের আইকনে ট্যাপ করে পুরো সাইট দেখুন।
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-[#0F172A] bg-white">
-              {LANDING_TEMPLATES.map((tpl, idx) => (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => handleSelectTemplate(tpl.id)}
-                  className="group border-r border-b border-[#0F172A] bg-white hover:bg-[#F8FAFC] text-left flex flex-col justify-between transition-colors cursor-pointer"
-                >
-                  <div className="aspect-[4/3] w-full overflow-hidden bg-[#F1F5F9] border-b border-[#0F172A]">
-                    <img
-                      src={tpl.previewImage}
-                      alt={tpl.englishName}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-top block group-hover:scale-[1.03] transition-transform duration-200"
-                    />
-                  </div>
-                  <div className="p-4 space-y-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between font-mono text-[10.5px] font-bold text-[#64748B] tabular-nums">
-                        <span className="text-[#1D56DB]">0{idx + 1}</span>
-                        <span className="truncate ml-2">{tpl.defaultSample?.category || 'Store'}</span>
-                      </div>
-                      <p className="font-poster uppercase text-[15px] font-bold text-[#0F172A] truncate">
-                        {tpl.englishName}
-                      </p>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3.5 md:gap-4">
+              {LANDING_TEMPLATES.map((tpl, idx) => {
+                const bnIndex = toBnNum(String(idx + 1).padStart(2, '0'));
+                return (
+                  <div
+                    key={tpl.id}
+                    onClick={() => handleSelectTemplate(tpl.id)}
+                    className="border-[1.5px] border-[#0F172A] hover:border-[#1D56DB] rounded-[2px] p-1 sm:p-1.5 bg-white flex flex-col gap-1 sm:gap-1.5 cursor-pointer transition-colors group"
+                  >
+                    <div className="relative aspect-[2/3] w-full bg-[#F8FAFC] border border-[#CBD5E1] overflow-hidden">
+                      <img
+                        src={tpl.previewImage}
+                        alt={tpl.name}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewModalTemplate(tpl.id);
+                        }}
+                        className="absolute top-1.5 right-1.5 w-6 h-6 sm:w-7 sm:h-7 bg-white/95 hover:bg-[#0F172A] text-[#0F172A] hover:text-white border border-[#0F172A] inline-flex items-center justify-center rounded-[2px] shadow-sm cursor-pointer transition-colors"
+                        title="পুরো সাইট দেখুন"
+                        aria-label={`${tpl.name} পুরো সাইট দেখুন`}
+                      >
+                        <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      </button>
                     </div>
-                    <div className="w-full h-9 rounded-[2px] border border-[#0F172A] bg-white group-hover:bg-[#1D56DB] group-hover:border-[#1D56DB] text-[#0F172A] group-hover:text-white text-xs font-bold flex items-center justify-center transition-colors">
-                      এই টেমপ্লেট নিন →
+
+                    <div className="min-w-0 flex items-center gap-1 px-0.5 py-0.5">
+                      <span className="font-mono text-[9.5px] sm:text-[11px] font-black text-[#1D56DB] shrink-0">
+                        {bnIndex}
+                      </span>
+                      <span className="text-[10.5px] sm:text-[12.5px] font-extrabold text-[#0F172A] truncate leading-tight">
+                        {tpl.name}
+                      </span>
                     </div>
                   </div>
-                </button>
-              ))}
+                );
+              })}
             </div>
           </div>
         </main>
+
+        {renderLivePreviewModal()}
       </div>
     );
   }
@@ -1545,6 +1677,8 @@ export const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
           })}
         </nav>
       </div>
+
+      {renderLivePreviewModal()}
     </div>
   );
 };

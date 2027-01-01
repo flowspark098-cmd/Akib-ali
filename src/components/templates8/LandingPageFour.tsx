@@ -70,7 +70,7 @@ export default function LandingPageFour({ data, onPlaceOrder }: DynamicTemplateP
             <button
               type="button"
               onClick={scrollToOrderForm}
-              className="bg-white hover:bg-gray-100 active:scale-[0.98] text-[#0b6623] font-bold text-sm sm:text-[15px] px-8 py-2.5 rounded-[3px] shadow-sm transition-all cursor-pointer min-h-[42px] whitespace-nowrap"
+              className="font-headline bg-white hover:bg-gray-100 active:scale-[0.98] text-[#0b6623] font-bold text-sm sm:text-[15px] px-8 py-2.5 rounded-none shadow-sm transition-all cursor-pointer min-h-[42px] whitespace-nowrap"
             >
               {c.ctaText}
             </button>
@@ -105,7 +105,7 @@ export default function LandingPageFour({ data, onPlaceOrder }: DynamicTemplateP
               <button
                 type="button"
                 onClick={scrollToOrderForm}
-                className="mt-5 bg-[#76b82a] hover:bg-[#629c20] active:scale-[0.98] text-white font-bold text-sm px-7 py-2.5 rounded-[3px] shadow-xs transition-all cursor-pointer min-h-[40px] whitespace-nowrap"
+                className="font-headline mt-5 bg-[#76b82a] hover:bg-[#629c20] active:scale-[0.98] text-white font-bold text-sm px-7 py-2.5 rounded-none shadow-xs transition-all cursor-pointer min-h-[40px] whitespace-nowrap"
               >
                 {c.ctaText}
               </button>
@@ -133,7 +133,7 @@ export default function LandingPageFour({ data, onPlaceOrder }: DynamicTemplateP
                 <button
                   type="button"
                   onClick={scrollToOrderForm}
-                  className="mt-5 bg-white hover:bg-gray-100 active:scale-[0.98] text-[#0b6b28] font-bold text-sm px-7 py-2.5 rounded-[3px] shadow-xs transition-all cursor-pointer min-h-[40px] whitespace-nowrap"
+                  className="font-headline mt-5 bg-white hover:bg-gray-100 active:scale-[0.98] text-[#0b6b28] font-bold text-sm px-7 py-2.5 rounded-none shadow-xs transition-all cursor-pointer min-h-[40px] whitespace-nowrap"
                 >
                   {c.ctaText}
                 </button>
@@ -173,7 +173,7 @@ export default function LandingPageFour({ data, onPlaceOrder }: DynamicTemplateP
             <button
               type="button"
               onClick={scrollToOrderForm}
-              className="bg-[#0b6b28] hover:bg-[#08541f] active:scale-[0.98] text-white font-bold text-sm sm:text-[15px] px-8 py-2.5 rounded-[3px] shadow-xs transition-all cursor-pointer min-h-[42px] whitespace-nowrap"
+              className="font-headline bg-[#0b6b28] hover:bg-[#08541f] active:scale-[0.98] text-white font-bold text-sm sm:text-[15px] px-8 py-2.5 rounded-none shadow-xs transition-all cursor-pointer min-h-[42px] whitespace-nowrap"
             >
               {c.ctaText}
             </button>
