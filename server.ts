@@ -820,24 +820,10 @@ export function createApiApp() {
     return clean;
   };
 
-  const fetchPublishedSiteHtml = async (rawSlug: string): Promise<string | null> => {
-    const safeSlug = sanitizeLiveSiteSlug(rawSlug);
-    if (!safeSlug) return null;
-
-    const localCandidates = [
-      path.resolve(process.cwd(), 'sites', safeSlug, 'index.html'),
-      path.resolve(__dirname, 'sites', safeSlug, 'index.html'),
-    ];
-    for (const candidate of localCandidates) {
-      try {
-        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-          return fs.readFileSync(candidate, 'utf8');
-        }
-      } catch {
-        // Ignore filesystem read issues and fall back to GitHub
-      }
-    }
-
+  const fetchGitHubSiteFile = async (
+    safeSlug: string,
+    fileName: string
+  ): Promise<string | null> => {
     const { token, owner, repo, branch } = resolveGitHubConfig();
     const ghOwner = owner || cleanEnvVal(process.env.VERCEL_GIT_REPO_OWNER);
     const ghRepo = repo || cleanEnvVal(process.env.VERCEL_GIT_REPO_SLUG);
@@ -846,7 +832,7 @@ export function createApiApp() {
 
     if (token) {
       try {
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/contents/sites/${encodeURIComponent(safeSlug)}/index.html?ref=${encodeURIComponent(ghBranch)}`;
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/contents/sites/${encodeURIComponent(safeSlug)}/${fileName}?ref=${encodeURIComponent(ghBranch)}`;
         const resp = await fetch(apiUrl, {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -864,7 +850,7 @@ export function createApiApp() {
     }
 
     try {
-      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/${encodeURIComponent(ghBranch)}/sites/${encodeURIComponent(safeSlug)}/index.html`;
+      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/${encodeURIComponent(ghBranch)}/sites/${encodeURIComponent(safeSlug)}/${fileName}`;
       const resp = await fetch(rawUrl, {
         headers: { 'User-Agent': 'CodeKarigor-Publish-Bot' },
       });
@@ -878,12 +864,148 @@ export function createApiApp() {
     return null;
   };
 
+  const readLocalSiteFile = (safeSlug: string, fileName: string): string | null => {
+    const localCandidates = [
+      path.resolve(process.cwd(), 'sites', safeSlug, fileName),
+      path.resolve(__dirname, 'sites', safeSlug, fileName),
+    ];
+    for (const candidate of localCandidates) {
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return fs.readFileSync(candidate, 'utf8');
+        }
+      } catch {
+        // Ignore filesystem read issues
+      }
+    }
+    return null;
+  };
+
+  const fetchPublishedSiteHtml = async (rawSlug: string): Promise<string | null> => {
+    const safeSlug = sanitizeLiveSiteSlug(rawSlug);
+    if (!safeSlug) return null;
+    return readLocalSiteFile(safeSlug, 'index.html') || (await fetchGitHubSiteFile(safeSlug, 'index.html'));
+  };
+
+  const fetchPublishedSiteData = async (
+    rawSlug: string,
+    preloadedHtml?: string | null
+  ): Promise<Record<string, unknown> | null> => {
+    const safeSlug = sanitizeLiveSiteSlug(rawSlug);
+    if (!safeSlug) return null;
+
+    const rawJson =
+      readLocalSiteFile(safeSlug, 'data.json') || (await fetchGitHubSiteFile(safeSlug, 'data.json'));
+    if (rawJson) {
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return parsed as Record<string, unknown>;
+        }
+      } catch {
+        // Fallback to embedded script tag
+      }
+    }
+
+    const html = preloadedHtml ?? (await fetchPublishedSiteHtml(safeSlug));
+    if (html) {
+      const match = html.match(/<script[^>]*id=["']ck-page-data["'][^>]*>([\s\S]*?)<\/script>/i);
+      if (match && match[1]) {
+        try {
+          const parsed = JSON.parse(match[1].trim());
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            return parsed as Record<string, unknown>;
+          }
+        } catch {
+          // Ignore malformed embedded JSON
+        }
+      }
+    }
+
+    return null;
+  };
+
   const escapeHtmlAttr = (text: string): string =>
     text
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+
+  const safeJsonForInlineScript = (data: unknown): string =>
+    JSON.stringify(data)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+
+  const injectPublishedDataIntoShell = (
+    shellHtml: string,
+    pageData: Record<string, unknown>
+  ): string => {
+    const productTitle =
+      typeof pageData.productTitle === 'string' && pageData.productTitle.trim()
+        ? pageData.productTitle.trim()
+        : 'Landing Page';
+    const brandName =
+      typeof pageData.brandName === 'string' && pageData.brandName.trim()
+        ? pageData.brandName.trim()
+        : '';
+    const pageTitle = brandName ? `${productTitle} | ${brandName}` : productTitle;
+    const scriptTag = `<script>window.__CK_PUBLISHED_PAGE__=${safeJsonForInlineScript(pageData)};</script>`;
+
+    let result = shellHtml.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(pageTitle)}</title>`);
+    if (result.includes('</head>')) {
+      result = result.replace('</head>', `${scriptTag}\n</head>`);
+    } else {
+      result = `${scriptTag}${result}`;
+    }
+    return result;
+  };
+
+  const loadProductionSpaShell = async (req: express.Request): Promise<string | null> => {
+    const distCandidates = [
+      path.resolve(__dirname, 'dist', 'index.html'),
+      path.resolve(process.cwd(), 'dist', 'index.html'),
+    ];
+    for (const candidate of distCandidates) {
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return fs.readFileSync(candidate, 'utf8');
+        }
+      } catch {
+        // Try next candidate
+      }
+    }
+
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    if (typeof host === 'string' && host.trim()) {
+      const protoHeader = req.headers['x-forwarded-proto'];
+      const proto =
+        typeof protoHeader === 'string' && protoHeader.trim()
+          ? protoHeader.split(',')[0].trim()
+          : 'https';
+      try {
+        const resp = await fetch(`${proto}://${host.trim()}/index.html`, {
+          headers: { 'User-Agent': 'CodeKarigor-Publish-Bot' },
+        });
+        if (resp.ok) {
+          const text = await resp.text();
+          if (
+            !text.includes('__CK_PUBLISHED_PAGE__') &&
+            (text.includes('<!doctype html') || text.includes('<!DOCTYPE html'))
+          ) {
+            return text;
+          }
+        }
+      } catch {
+        // Fallback to raw html
+      }
+    }
+
+    return null;
+  };
 
   const renderSiteNotFoundHtml = (slug: string): string => `<!DOCTYPE html>
 <html lang="bn">
@@ -908,28 +1030,42 @@ export function createApiApp() {
 </body>
 </html>`;
 
+  const servePublishedSiteResponse = async (
+    rawSlug: string,
+    req: express.Request,
+    res: express.Response
+  ) => {
+    const pageData = await fetchPublishedSiteData(rawSlug);
+    if (pageData) {
+      const shell = await loadProductionSpaShell(req);
+      if (shell) {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+        return res.status(200).send(injectPublishedDataIntoShell(shell, pageData));
+      }
+    }
+
+    const html = await fetchPublishedSiteHtml(rawSlug);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    if (html) {
+      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+      return res.status(200).send(html);
+    }
+    return res.status(404).send(renderSiteNotFoundHtml(rawSlug));
+  };
+
   app.locals.fetchPublishedSiteHtml = fetchPublishedSiteHtml;
+  app.locals.fetchPublishedSiteData = fetchPublishedSiteData;
+  app.locals.injectPublishedDataIntoShell = injectPublishedDataIntoShell;
 
   app.use(async (req, res, next) => {
     const rawSiteSlug = typeof req.query.__siteSlug === 'string' ? req.query.__siteSlug.trim() : '';
     if (!rawSiteSlug) return next();
-    const html = await fetchPublishedSiteHtml(rawSiteSlug);
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    if (html) {
-      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
-      return res.status(200).send(html);
-    }
-    return res.status(404).send(renderSiteNotFoundHtml(rawSiteSlug));
+    return servePublishedSiteResponse(rawSiteSlug, req, res);
   });
 
   app.get('/api/live-site/:slug', async (req, res) => {
-    const html = await fetchPublishedSiteHtml(req.params.slug);
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    if (html) {
-      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
-      return res.status(200).send(html);
-    }
-    return res.status(404).send(renderSiteNotFoundHtml(req.params.slug));
+    return servePublishedSiteResponse(req.params.slug, req, res);
   });
 
   app.get('/api/github/status', (_req, res) => {
@@ -957,7 +1093,7 @@ export function createApiApp() {
       });
     }
 
-    const { slug, productTitle, clientName, htmlContent } = req.body ?? {};
+    const { slug, productTitle, clientName, htmlContent, pageData } = req.body ?? {};
     if (typeof htmlContent !== 'string' || htmlContent.trim().length < 50) {
       return res.status(400).json({ error: 'ল্যান্ডিং পেজের সম্পূর্ণ HTML কোড পাওয়া যায়নি।' });
     }
@@ -969,6 +1105,20 @@ export function createApiApp() {
         .replace(/[^a-z0-9-]+/g, '-')
         .replace(/^-|-$/g, '') || `site-${Date.now()}`;
 
+    const hasValidPageData = Boolean(
+      pageData && typeof pageData === 'object' && !Array.isArray(pageData)
+    );
+    const enrichedHtml = hasValidPageData
+      ? htmlContent.includes('id="ck-page-data"')
+        ? htmlContent
+        : htmlContent.includes('</body>')
+          ? htmlContent.replace(
+              '</body>',
+              `<script id="ck-page-data" type="application/json">${safeJsonForInlineScript(pageData)}</script>\n</body>`
+            )
+          : `${htmlContent}<script id="ck-page-data" type="application/json">${safeJsonForInlineScript(pageData)}</script>`
+      : htmlContent;
+
     const filePath = `sites/${safeSlug}/index.html`;
     const apiBase = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${filePath}`;
     const ghHeaders = {
@@ -979,42 +1129,51 @@ export function createApiApp() {
     };
 
     try {
-      let existingSha: string | undefined;
-      const getResp = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, {
-        headers: ghHeaders,
-      });
-      if (getResp.ok) {
-        const existingJson = (await getResp.json()) as { sha?: string };
-        existingSha = existingJson.sha;
-      }
-
-      const contentBase64 = Buffer.from(htmlContent, 'utf-8').toString('base64');
       const commitMessage = `Publish landing page: ${String(productTitle || safeSlug).slice(0, 60)}${clientName ? ` (${String(clientName).slice(0, 30)})` : ''}`;
 
-      const putResp = await fetch(apiBase, {
-        method: 'PUT',
-        headers: {
-          ...ghHeaders,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          message: commitMessage,
-          content: contentBase64,
-          branch,
-          ...(existingSha ? { sha: existingSha } : {}),
-        }),
-      });
-
-      const putJson = (await putResp.json()) as {
-        content?: { html_url?: string; path?: string };
-        commit?: { sha?: string; html_url?: string };
-        message?: string;
+      const upsertGitHubFile = async (targetPath: string, contentUtf8: string) => {
+        const targetApi = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${targetPath}`;
+        let existingSha: string | undefined;
+        const getResp = await fetch(`${targetApi}?ref=${encodeURIComponent(branch)}`, {
+          headers: ghHeaders,
+        });
+        if (getResp.ok) {
+          const existingJson = (await getResp.json()) as { sha?: string };
+          existingSha = existingJson.sha;
+        }
+        const putResp = await fetch(targetApi, {
+          method: 'PUT',
+          headers: {
+            ...ghHeaders,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: commitMessage,
+            content: Buffer.from(contentUtf8, 'utf-8').toString('base64'),
+            branch,
+            ...(existingSha ? { sha: existingSha } : {}),
+          }),
+        });
+        const putJson = (await putResp.json()) as {
+          content?: { html_url?: string; path?: string };
+          commit?: { sha?: string; html_url?: string };
+          message?: string;
+        };
+        return { putResp, putJson };
       };
 
+      const { putResp, putJson } = await upsertGitHubFile(filePath, enrichedHtml);
       if (!putResp.ok) {
         return res.status(putResp.status).json({
           error: `GitHub API ত্রুটি: ${putJson.message || 'কোড আপলোড ব্যর্থ হয়েছে।'}`,
         });
+      }
+
+      if (hasValidPageData) {
+        await upsertGitHubFile(
+          `sites/${safeSlug}/data.json`,
+          JSON.stringify(pageData, null, 2)
+        ).catch(() => {});
       }
 
       const liveUrl = `${vercelBaseUrl}/${safeSlug}/`;
@@ -1722,19 +1881,12 @@ export async function startServer() {
   const fetchPublishedSiteHtml = app.locals.fetchPublishedSiteHtml as
     | ((slug: string) => Promise<string | null>)
     | undefined;
-
-  if (fetchPublishedSiteHtml) {
-    app.get(/^\/([a-zA-Z0-9_-]+)\/?$/, async (req, res, next) => {
-      const slug = req.params[0] || '';
-      const html = await fetchPublishedSiteHtml(slug);
-      if (html) {
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
-        return res.status(200).send(html);
-      }
-      return next();
-    });
-  }
+  const fetchPublishedSiteData = app.locals.fetchPublishedSiteData as
+    | ((slug: string) => Promise<Record<string, unknown> | null>)
+    | undefined;
+  const injectPublishedDataIntoShell = app.locals.injectPublishedDataIntoShell as
+    | ((shell: string, data: Record<string, unknown>) => string)
+    | undefined;
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
@@ -1742,9 +1894,55 @@ export async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
+    if (fetchPublishedSiteData && injectPublishedDataIntoShell && fetchPublishedSiteHtml) {
+      app.get(/^\/([a-zA-Z0-9_-]+)\/?$/, async (req, res, next) => {
+        const slug = req.params[0] || '';
+        const pageData = await fetchPublishedSiteData(slug);
+        if (pageData) {
+          try {
+            const rawHtml = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8');
+            const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            return res.status(200).send(injectPublishedDataIntoShell(transformed, pageData));
+          } catch {
+            // Fall through to HTML fallback
+          }
+        }
+        const html = await fetchPublishedSiteHtml(slug);
+        if (html) {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          return res.status(200).send(html);
+        }
+        return next();
+      });
+    }
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
+    if (fetchPublishedSiteData && injectPublishedDataIntoShell && fetchPublishedSiteHtml) {
+      app.get(/^\/([a-zA-Z0-9_-]+)\/?$/, async (req, res, next) => {
+        const slug = req.params[0] || '';
+        const pageData = await fetchPublishedSiteData(slug);
+        if (pageData) {
+          try {
+            const shell = fs.readFileSync(path.join(distPath, 'index.html'), 'utf8');
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            return res.status(200).send(injectPublishedDataIntoShell(shell, pageData));
+          } catch {
+            // Fall through to HTML fallback
+          }
+        }
+        const html = await fetchPublishedSiteHtml(slug);
+        if (html) {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          return res.status(200).send(html);
+        }
+        return next();
+      });
+    }
+
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

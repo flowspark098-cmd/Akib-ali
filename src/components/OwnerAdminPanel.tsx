@@ -429,6 +429,7 @@ export const OwnerAdminPanel: React.FC<OwnerAdminPanelProps> = ({
           productTitle: reqItem.productTitle,
           clientName: reqItem.clientName,
           htmlContent: reqItem.htmlContent,
+          pageData: reqItem.pageData,
         }),
       });
       const payload = (await resp.json()) as {

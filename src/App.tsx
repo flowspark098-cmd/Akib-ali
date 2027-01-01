@@ -86,7 +86,39 @@ const EMPTY_STORE_DATA: LandingPageData = {
   productImages: [],
 };
 
-export default function App() {
+function PublishedLandingApp({ data }: { data: LandingPageData }) {
+  useEffect(() => {
+    const title = (data.productTitle || '').trim() || 'Landing Page';
+    const brand = (data.brandName || '').trim();
+    document.title = brand ? `${title} | ${brand}` : title;
+  }, [data]);
+
+  return (
+    <div className="min-h-screen bg-white w-full flex flex-col">
+      <EditableTemplateCanvas
+        data={data}
+        isEditing={false}
+        onPlaceOrder={(order) => {
+          fetch('/api/track/order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              orderId: order.id,
+              productTitle: order.packageTitle || data.productTitle || 'পণ্য',
+              customerName: order.customerName,
+              customerPhone: order.customerPhone,
+              grandTotal: order.grandTotal,
+              paymentMethod: order.paymentMethod,
+              status: order.status,
+            }),
+          }).catch(() => {});
+        }}
+      />
+    </div>
+  );
+}
+
+function MainStudioApp() {
   const [currentPage, setCurrentPage] = useState<string>('home');
   const [isConsultationOpen, setIsConsultationOpen] = useState(false);
   const [isEditingExistingPage, setIsEditingExistingPage] = useState(false);
@@ -1403,4 +1435,17 @@ export default function App() {
       )}
     </div>
   );
+}
+
+export default function App() {
+  const publishedData =
+    typeof window !== 'undefined'
+      ? (window as unknown as { __CK_PUBLISHED_PAGE__?: LandingPageData }).__CK_PUBLISHED_PAGE__
+      : undefined;
+
+  if (publishedData && typeof publishedData === 'object') {
+    return <PublishedLandingApp data={publishedData} />;
+  }
+
+  return <MainStudioApp />;
 }

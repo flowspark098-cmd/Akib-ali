@@ -249,6 +249,7 @@ export const LandingPageAdminPanel: React.FC<LandingPageAdminPanelProps> = ({
           productTitle: reqItem.productTitle,
           clientName: reqItem.clientName,
           htmlContent: reqItem.htmlContent,
+          pageData: reqItem.pageData,
         }),
       });
       const payload = await res.json();
